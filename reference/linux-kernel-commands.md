@@ -77,6 +77,8 @@ Stopping or restarting interrupts trading on that kernel. While it is stopped, i
 
 There are no `mb --start`, `mb --stop` or `mb --restart` commands. Running `./MoonBot` without an option launches a kernel process; use `systemctl` to manage an installed service.
 
+For a VPS with limited RAM, see [Compact mode](compact-mode.md) for the mode switch, market limits and WatchDog restriction.
+
 ## Connection, exchange and API keys
 
 | Task | Command | Effect |
