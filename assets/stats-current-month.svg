@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" width="100%" role="img" aria-label="Daily net result of Moonbot users for October 2026, USD">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" width="100%" role="img" aria-label="Daily net result of Moonbot users for November 2026, USD">
   <style>
     .axis { stroke: #8b949e; stroke-opacity: 0.35; stroke-width: 1; }
     .grid { stroke: #8b949e; stroke-opacity: 0.16; stroke-width: 1; stroke-dasharray: 3 3; }
@@ -7,48 +7,46 @@
     .neg { fill: #cf222e; }
   </style>
   <line class="grid" x1="58" y1="18.0" x2="706" y2="18.0"/>
-  <line class="axis" x1="58" y1="148.8" x2="706" y2="148.8"/>
+  <line class="axis" x1="58" y1="171.9" x2="706" y2="171.9"/>
   <line class="grid" x1="58" y1="192.0" x2="706" y2="192.0"/>
-  <text class="lbl" x="52" y="22.0" text-anchor="end">+$153k</text>
-  <text class="lbl" x="52" y="152.8" text-anchor="end">$0</text>
-  <text class="lbl" x="52" y="196.0" text-anchor="end">−$51k</text>
-  <rect class="pos" x="61.3" y="138.2" width="14.2" height="10.5" rx="2"><title>Oct 1: +$12 324</title></rect>
-  <text class="lbl" x="68.5" y="212" text-anchor="middle">1</text>
-  <rect class="pos" x="82.2" y="115.4" width="14.2" height="33.4" rx="2"><title>Oct 2: +$39 051</title></rect>
-  <rect class="neg" x="103.2" y="148.8" width="14.2" height="14.5" rx="2"><title>Oct 3: −$16 963</title></rect>
-  <rect class="pos" x="124.1" y="131.5" width="14.2" height="17.3" rx="2"><title>Oct 4: +$20 193</title></rect>
-  <rect class="pos" x="145.0" y="132.5" width="14.2" height="16.3" rx="2"><title>Oct 5: +$19 031</title></rect>
-  <text class="lbl" x="152.1" y="212" text-anchor="middle">5</text>
-  <rect class="pos" x="165.9" y="134.6" width="14.2" height="14.2" rx="2"><title>Oct 6: +$16 554</title></rect>
-  <rect class="pos" x="186.8" y="101.5" width="14.2" height="47.3" rx="2"><title>Oct 7: +$55 302</title></rect>
-  <rect class="pos" x="207.7" y="72.7" width="14.2" height="76.0" rx="2"><title>Oct 8: +$88 880</title></rect>
-  <rect class="pos" x="228.6" y="141.2" width="14.2" height="7.6" rx="2"><title>Oct 9: +$8 851</title></rect>
-  <rect class="neg" x="249.5" y="148.8" width="14.2" height="3.8" rx="2"><title>Oct 10: −$4 415</title></rect>
-  <text class="lbl" x="256.6" y="212" text-anchor="middle">10</text>
-  <rect class="pos" x="270.4" y="123.2" width="14.2" height="25.6" rx="2"><title>Oct 11: +$29 950</title></rect>
-  <rect class="pos" x="291.3" y="130.9" width="14.2" height="17.9" rx="2"><title>Oct 12: +$20 904</title></rect>
-  <rect class="pos" x="312.2" y="146.2" width="14.2" height="2.6" rx="2"><title>Oct 13: +$2 985</title></rect>
-  <rect class="pos" x="333.1" y="146.8" width="14.2" height="2.0" rx="2"><title>Oct 14: +$949</title></rect>
-  <rect class="pos" x="354.0" y="111.4" width="14.2" height="37.4" rx="2"><title>Oct 15: +$43 711</title></rect>
-  <text class="lbl" x="361.1" y="212" text-anchor="middle">15</text>
-  <rect class="pos" x="374.9" y="18.0" width="14.2" height="130.8" rx="2"><title>Oct 16: +$152 884</title></rect>
-  <rect class="neg" x="395.8" y="148.8" width="14.2" height="15.6" rx="2"><title>Oct 17: −$18 231</title></rect>
-  <rect class="pos" x="416.7" y="136.7" width="14.2" height="12.0" rx="2"><title>Oct 18: +$14 073</title></rect>
-  <rect class="pos" x="437.6" y="129.3" width="14.2" height="19.5" rx="2"><title>Oct 19: +$22 808</title></rect>
-  <rect class="pos" x="458.5" y="131.6" width="14.2" height="17.2" rx="2"><title>Oct 20: +$20 069</title></rect>
-  <text class="lbl" x="465.6" y="212" text-anchor="middle">20</text>
-  <rect class="pos" x="479.4" y="146.8" width="14.2" height="2.0" rx="2"><title>Oct 21: +$1 553</title></rect>
-  <rect class="neg" x="500.3" y="148.8" width="14.2" height="2.0" rx="2"><title>Oct 22: −$2 366</title></rect>
-  <rect class="pos" x="521.2" y="42.0" width="14.2" height="106.8" rx="2"><title>Oct 23: +$124 822</title></rect>
-  <rect class="neg" x="542.1" y="148.8" width="14.2" height="2.0" rx="2"><title>Oct 24: −$1 107</title></rect>
-  <rect class="neg" x="563.0" y="148.8" width="14.2" height="2.0" rx="2"><title>Oct 25: −$1 784</title></rect>
-  <text class="lbl" x="570.1" y="212" text-anchor="middle">25</text>
-  <rect class="pos" x="583.9" y="135.2" width="14.2" height="13.5" rx="2"><title>Oct 26: +$15 832</title></rect>
-  <rect class="neg" x="604.8" y="148.8" width="14.2" height="43.2" rx="2"><title>Oct 27: −$50 528</title></rect>
-  <rect class="neg" x="625.7" y="148.8" width="14.2" height="4.9" rx="2"><title>Oct 28: −$5 726</title></rect>
-  <rect class="pos" x="646.6" y="116.0" width="14.2" height="32.8" rx="2"><title>Oct 29: +$38 326</title></rect>
-  <rect class="pos" x="667.5" y="106.7" width="14.2" height="42.0" rx="2"><title>Oct 30: +$49 146</title></rect>
-  <text class="lbl" x="674.6" y="212" text-anchor="middle">30</text>
-  <rect class="pos" x="688.4" y="139.7" width="14.2" height="9.1" rx="2"><title>Oct 31: +$10 637</title></rect>
-  <text class="lbl" x="695.5" y="212" text-anchor="middle">31</text>
+  <text class="lbl" x="52" y="22.0" text-anchor="end">+$311k</text>
+  <text class="lbl" x="52" y="175.9" text-anchor="end">$0</text>
+  <text class="lbl" x="52" y="196.0" text-anchor="end">−$41k</text>
+  <rect class="neg" x="61.5" y="171.9" width="14.7" height="2.0" rx="2"><title>Nov 1: −$4 084</title></rect>
+  <text class="lbl" x="68.8" y="212" text-anchor="middle">1</text>
+  <rect class="pos" x="83.1" y="164.4" width="14.7" height="7.5" rx="2"><title>Nov 2: +$15 161</title></rect>
+  <rect class="neg" x="104.7" y="171.9" width="14.7" height="13.5" rx="2"><title>Nov 3: −$27 210</title></rect>
+  <rect class="pos" x="126.3" y="168.6" width="14.7" height="3.3" rx="2"><title>Nov 4: +$6 657</title></rect>
+  <rect class="pos" x="147.9" y="168.8" width="14.7" height="3.1" rx="2"><title>Nov 5: +$6 336</title></rect>
+  <text class="lbl" x="155.2" y="212" text-anchor="middle">5</text>
+  <rect class="pos" x="169.5" y="168.8" width="14.7" height="3.1" rx="2"><title>Nov 6: +$6 368</title></rect>
+  <rect class="pos" x="191.1" y="165.8" width="14.7" height="6.1" rx="2"><title>Nov 7: +$12 395</title></rect>
+  <rect class="pos" x="212.7" y="115.5" width="14.7" height="56.4" rx="2"><title>Nov 8: +$114 157</title></rect>
+  <rect class="pos" x="234.3" y="161.5" width="14.7" height="10.4" rx="2"><title>Nov 9: +$21 097</title></rect>
+  <rect class="pos" x="255.9" y="157.7" width="14.7" height="14.2" rx="2"><title>Nov 10: +$28 727</title></rect>
+  <text class="lbl" x="263.2" y="212" text-anchor="middle">10</text>
+  <rect class="pos" x="277.5" y="157.0" width="14.7" height="14.9" rx="2"><title>Nov 11: +$30 199</title></rect>
+  <rect class="neg" x="299.1" y="171.9" width="14.7" height="2.0" rx="2"><title>Nov 12: −$1 104</title></rect>
+  <rect class="pos" x="320.7" y="18.0" width="14.7" height="153.9" rx="2"><title>Nov 13: +$311 356</title></rect>
+  <rect class="pos" x="342.3" y="149.1" width="14.7" height="22.9" rx="2"><title>Nov 14: +$46 230</title></rect>
+  <rect class="pos" x="363.9" y="169.9" width="14.7" height="2.0" rx="2"><title>Nov 15: +$2 988</title></rect>
+  <text class="lbl" x="371.2" y="212" text-anchor="middle">15</text>
+  <rect class="pos" x="385.5" y="168.5" width="14.7" height="3.4" rx="2"><title>Nov 16: +$6 825</title></rect>
+  <rect class="neg" x="407.1" y="171.9" width="14.7" height="2.2" rx="2"><title>Nov 17: −$4 427</title></rect>
+  <rect class="pos" x="428.7" y="169.1" width="14.7" height="2.9" rx="2"><title>Nov 18: +$5 783</title></rect>
+  <rect class="neg" x="450.3" y="171.9" width="14.7" height="8.2" rx="2"><title>Nov 19: −$16 664</title></rect>
+  <rect class="pos" x="471.9" y="161.7" width="14.7" height="10.2" rx="2"><title>Nov 20: +$20 705</title></rect>
+  <text class="lbl" x="479.2" y="212" text-anchor="middle">20</text>
+  <rect class="pos" x="493.5" y="160.9" width="14.7" height="11.1" rx="2"><title>Nov 21: +$22 359</title></rect>
+  <rect class="neg" x="515.1" y="171.9" width="14.7" height="20.1" rx="2"><title>Nov 22: −$40 622</title></rect>
+  <rect class="pos" x="536.7" y="167.8" width="14.7" height="4.2" rx="2"><title>Nov 23: +$8 427</title></rect>
+  <rect class="pos" x="558.3" y="164.1" width="14.7" height="7.8" rx="2"><title>Nov 24: +$15 716</title></rect>
+  <rect class="pos" x="579.9" y="150.8" width="14.7" height="21.1" rx="2"><title>Nov 25: +$42 697</title></rect>
+  <text class="lbl" x="587.2" y="212" text-anchor="middle">25</text>
+  <rect class="pos" x="601.5" y="161.0" width="14.7" height="10.9" rx="2"><title>Nov 26: +$22 131</title></rect>
+  <rect class="pos" x="623.1" y="151.7" width="14.7" height="20.2" rx="2"><title>Nov 27: +$40 887</title></rect>
+  <rect class="neg" x="644.7" y="171.9" width="14.7" height="7.2" rx="2"><title>Nov 28: −$14 656</title></rect>
+  <rect class="pos" x="666.3" y="146.2" width="14.7" height="25.7" rx="2"><title>Nov 29: +$52 077</title></rect>
+  <rect class="pos" x="687.9" y="141.7" width="14.7" height="30.2" rx="2"><title>Nov 30: +$61 124</title></rect>
+  <text class="lbl" x="695.2" y="212" text-anchor="middle">30</text>
 </svg>
