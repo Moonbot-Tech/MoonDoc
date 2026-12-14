@@ -2,7 +2,7 @@
 
 > **Related sections:** [Order placement, exits and the stop-loss cascade](../../concepts/06-orders-exits-and-stops-cascade.md) · [The detect and signal pipeline](../../concepts/02-detect-pipeline-and-signals.md) · [Order grids and joining take-profit orders](04-multiorders-and-scales.md) · [Parameter matrix by trade phase](../parameters-by-lifecycle.md) · [Alphabetical TSV index](index.tsv)
 
-This reference describes 45 parameters for placing the opening order (`Buy`) and for dynamically scaling the detect threshold, entry price, take-profit and stop loss by the current market volatility (`Delta Modifiers`).
+This reference describes 46 parameters for placing the opening order (`Buy`) and for dynamically scaling the detect threshold, entry price, take-profit and stop loss by the current market volatility (`Delta Modifiers`).
 
 ---
 
@@ -13,8 +13,9 @@ The parameters in this block define whether the strategy places a real order on 
 | Parameter | Type · Default | Meaning, formula and key interactions |
 | :--- | :--- | :--- |
 | **`AutoBuy`** | `bool · NO` | Allows the `Buy` order to be placed automatically when a detect fires. With `NO` the strategy only gives the signal (alert, trigger, mark on the chart) — an assistant for manual trading. In a kernel + client setup, the detects of checked strategies run on the kernel regardless of `AutoBuy`; there is no need to enable buying "so that the strategy works on the kernel". |
-| **`Short`** | `bool · NO` | On futures, opens a short position (`Short`). On spot, sells a token already held on the balance, without borrowed funds (with `OrderSize = 0` the whole available balance of the coin is sold). Auto-borrow on a Binance margin account is a separate terminal setting, available with MoonBonus. |
-| **`OrderSize`** | `double · 0` | Order size in the quote currency, such as USDT for BTC/USDT (`0` uses the order size from the main window, in the same units). On Binance COIN-M the unit is the collateral coin: `0.01` on a BTC contract is 0.01 BTC, and the terminal converts that amount into contracts. |
+| **`Short`** | `bool · NO` | Opens a futures short. On spot without borrowing, the bot sells coins you own and buys them back later. With `OrderSize=0` this strategy requests the entire free coin balance even with `OrderSizePercent=YES`. Binance auto-borrow is a separate setting. |
+| **`OrderSize`** | `double · 0` | Order size in the quote currency. On Binance COIN-M, `0.01` on a BTC contract means 0.01 BTC of collateral currency converted to contracts. Zero normally takes the main window size. For a spot short using your own coins see `Short` and `OrderSizePercent`. |
+| **`OrderSizePercent`** | `bool · NO` | For a strategy selling your own spot coins short. With `YES`, a positive `OrderSize` sets the percentage of your holdings for the entire signal. A grid divides it by weight. At zero the `Short` rule applies. [Two MoonShots sharing a balance](#spot-short-size). |
 | **`BuyType`** | `string · 'Buy'` | Type of the opening order: `Buy` — a real limit order in the order book; `BuyStop` and `BuyLimit` — conditional pending orders held in the terminal's memory which, once the level is broken both by the order book and by the average trade price, place a real limit order (after triggering, the real order lives 3 seconds regardless of `AutoCancelBuy` — a pending order catches the moment, it does not wait in the queue). In `MoonShot`, `MoonHook`, `Spread`, `MoonStrike` and `UDP` the type is forced to `Buy`. |
 | **`PendingOrderSpread`** | `double · 0.1` | Extra price margin in `%` when a conditional `BuyStop` or `BuyLimit` order activates (the real limit order is placed `PendingOrderSpread %` deeper into the market so that it fills with higher probability; the sign sets the side of the offset). |
 | **`buyPrice`** | `double · 0` | Offset of the buy price in `%` from the base market price at the moment of the signal (a negative value — below the market, a positive one — above). |
@@ -22,9 +23,19 @@ The parameters in this block define whether the strategy places a real order on 
 | **`buyPriceLastTrade`** | `bool · NO` | Calculate `buyPrice` from the last trade price (with `NO` the base is the current best `ASK` price). |
 | **`Use30SecOldASK`** | `bool · NO` | Calculate `buyPrice` from the minimum `ASK` price over the last 30 seconds instead of the current price. |
 | **`UseOldPrice`** | `int · 0` | Calculate `buyPrice` from the price as it was `N` seconds ago (`0` — use the current price). |
-| **`BuyDelay`** | `int · 0` | Pause before sending the `Buy` order after a detect, in milliseconds (`0..3000` ms). Lets you skip the first tick of the impulse. |
+| **`BuyDelay`** | `int · 0` | Wait before entry, 0 to 15,000 ms. Orders in one grid wait concurrently. Check the saved value on the core. For example, `10000` means 10 seconds. To stagger entries from the same signal, use different delays in separate strategies. |
 
 ---
+
+<a id="spot-short-size"></a>
+
+### Two MoonShots sharing a balance
+
+You hold 100 coins. One MoonShot sells 60% and the other sells 40%. Once the first order locks 60 coins, only 40 are free. The second requests 40 coins, not 16. The bot counts free coins, coins locked in orders and coins it has sold short and still intends to buy back. It refreshes this estimate periodically. At placement, the available balance caps the sale.
+
+For a grid, the percentage covers one signal. With `OrderSize=55`, `OrdersCount=10`, `OrderSizeKind=Linear` and `OrderSizeStep=100`, the weights run from 1 to 10. They add up to 55, so the orders take 1% through 10% of your holdings. While grids are paused, only the first order goes out with its 1% share. A single order, MoonShot or `OneOrderPerMarket` takes the entire selected percentage.
+
+Session sizing, `BuyOrderReduce` and the volume share from a signal do not scale the percentage. Use `SessionLevelsUSDT=YES` for session thresholds. Otherwise the thresholds treat the number in `OrderSize` as a cash amount. Longs, shorts with borrowing and futures keep their usual units. Manual orders and manual hooks use the size in the main window.
 
 ## 2. Cancel timers, active order limits and entry protection
 
@@ -41,7 +52,7 @@ This group controls the lifetime of an unfilled order, the quotas on simultaneou
 | **`OneOrderPerMarket`** | `bool · NO` | Strict single-order-per-market mode: forbids entry if the coin already has an active trade, disables the grid (`OrdersCount = 1`) and `JoinSellKey` merging. |
 | **`UsePostOnly`** | `bool · NO` | Sends the `Buy` order with the exchange flag `PostOnly` (maker only): if the order would cross the spread and fill as a taker, the exchange rejects it automatically. |
 | **`HFT`** | `int · 0` | Request validity window `recvWindow` in milliseconds for opening `Buy` orders (on the Bybit WS API also for selling and `Amend` modifications; `0` — the standard window). If network latency exceeds `HFT` ms, the exchange rejects the late order without penalty against API limits. The window is counted from a timestamp that the terminal itself aligns to the exchange clock; a rejection by `HFT` is a normal event during a ping spike ([chapter 07](../../concepts/07-kernel-vps-and-infrastructure.md)). |
-| **`CheckFreeBalance`** | `bool · NO` | Before the signal fires, check that the free balance is enough to place the whole `OrdersCount` grid. |
+| **`CheckFreeBalance`** | `bool · NO` | Checks free quote funds against the whole grid. Skipped for a spot short selling your own coins. The separate `MinFreeBalance` threshold can still prevent entry. |
 | **`MinFreeBalance`** | `double · 0` | Minimum free balance in the quote currency below which the strategy does not place new orders (`0` — off). |
 | **`TlgUseBuyDipWords`** | `bool · NO` | For `Telegram` strategies: if the signal text contains stop words about buying on a pullback, use the `TlgBuyDipPrice` price instead of the regular `buyPrice`. |
 | **`TlgBuyDipPrice`** | `double · 0` | Offset of the buy price in `%` to the market when `TlgUseBuyDipWords = YES` fires. |
@@ -78,4 +89,4 @@ $$\text{SumDelta} = \min\!\Big(\Big|\sum_i \text{Add}_i \cdot \text{Delta}_i\Big
 | **`DetectModifier`** | `double · 0.5` | Multiplier for adding `SumDelta` to the detect threshold (`Threshold + SumDelta * DetectModifier`). **Trap in `MoonHook`:** it raises the lower threshold `HookDetectDepth` but does not shift the upper ceiling `HookDetectDepthMax` — once the upper limit is exceeded, the detect stops firing. |
 | **`BuyModifier`** | `double · 0` | Multiplier for adding `SumDelta` to the buy price (`buyPrice + SumDelta * BuyModifier`; a negative value places the order lower on a volatile market). |
 | **`SellModifier`** | `double · 0` | Multiplier for adding `SumDelta` to the take-profit price (`SellPrice + SumDelta * SellModifier`). |
-| **`StopLossModifier`** | `double · 0` | Multiplier for the `SumDelta` adjustment of the main stop-loss level: a positive value **moves** the stop further from the entry by `SumDelta × StopLossModifier` percent (for example, `StopLoss = -1` and an adjustment of `9.75` give a stop of `-10.75`), a negative one tightens it. The actual shift is visible in the log in the `StopLoss adjusted [...]` line. |
+| **`StopLossModifier`** | `double · 0` | Multiplier for the `SumDelta` adjustment of the main stop-loss level: a positive value **moves** the stop further from the entry by `SumDelta × StopLossModifier` percent (for example, `StopLoss = -1` and an adjustment of `9.75` give a stop of `-10.75`), a negative one tightens it. The actual shift is visible in the log in the `StopLoss adjusted [...]` line. Calculated when the exit is placed after `SellDelay`. A stop already fixed by the signal keeps its price. |

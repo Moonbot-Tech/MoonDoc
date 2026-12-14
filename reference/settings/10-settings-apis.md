@@ -55,7 +55,7 @@ Most fields map to `SharedConfig.trading` with the same units. Exceptions and ad
 | `temp_blacklist_entries()` | Temporary blacklist; `remaining_duration()` returns its duration, `set_temp_blacklist_entries()` accepts `Duration`. Runtime state, not the persistent blacklist |
 | `arb_config` | Selected arbitrage platforms and five display flags |
 
-The current kernel has a compact-path rule: after applying it, the server forces `auto_start`, `auto_detect_on`, `strategies_on` to true and `remember_state` to false. Use full SharedConfig to edit those persisted settings. A typed view does not guarantee identical behavior of the two sending paths.
+At startup and on a compact settings command, a MoonProto server sets `auto_start`, `auto_detect_on` and `strategies_on` to true and `remember_state` to false. A full `SharedConfig` import can change them until the next server start or compact settings command.
 
 `client.settings().manage_leverage(&LevManage)` sends `auto_max_order`, `auto_lev_up`, `auto_isolated`, `auto_cross`, `auto_fix_lev`, `fix_lev`, `tlg_report` and `lev_control`. Meanings match the [leverage settings](03-trading-and-leverage.md); `lev_control` maps to `trading.auto_lev_control`. A one-time leverage change for a market is the separate `client.account().set_leverage(...)` action, not a change to automatic policy.
 

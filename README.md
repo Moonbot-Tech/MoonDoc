@@ -151,10 +151,10 @@ A collection of working configurations in the standard Moonbot import format (`#
 | Reference section | Contents |
 | :--- | :--- |
 | [**Install the Linux kernel**](reference/linux-installation.md) | Full release download, VPS requirements, installation wizards, manual setup and connection checks |
-| [**Linux kernel commands**](reference/linux-kernel-commands.md) | Monitor a trading VPS, read logs, start/stop the service, configure MoonProto, choose a core's outgoing IP and update the kernel over SSH |
+| [**Linux kernel commands**](reference/linux-kernel-commands.md) | Monitor a trading VPS, read logs, start/stop the service, configure MoonProto, choose an outgoing IP, restart or update a core and run Linux maintenance for the VPS |
 | [**Kernel settings and MoonProto integration**](reference/settings/README.md) | Order sizing, leverage, loss stops, charts and service settings: meanings, units, dependencies and editing APIs; [540-field index](reference/settings/index.tsv) |
 | [**`strategy-selection-guide.md`**](reference/strategy-selection-guide.md) | **Choosing an algorithm for a trading task:** the table “Trading task &rarr; Which `SignalType` to choose &rarr; Meaning · Parameters · Template” and an overview of all 23 strategy types |
-| [**`parameters-by-lifecycle.md`**](reference/parameters-by-lifecycle.md) and [**`params/01..08.md`**](reference/params/) | The complete reference of 485 strategy parameters, split into 8 compact thematic sections by terminal tab and trade stage (with a [quick index `params/index.tsv`](reference/params/index.tsv)) |
+| [**`parameters-by-lifecycle.md`**](reference/parameters-by-lifecycle.md) and [**`params/01..08.md`**](reference/params/) | The complete reference of 489 strategy parameters, split into 8 compact thematic sections by terminal tab and trade stage (with a [quick index `params/index.tsv`](reference/params/index.tsv)) |
 | [**`AI_GUIDE.md`**](reference/AI_GUIDE.md) | **Guide to generating and checking strategies:** base default parameter values, mandatory config formatting rules and a pre-launch checklist |
 | [**`filter-execution-order.md`**](reference/filter-execution-order.md) | The order in which market, volume, delta and session filters are checked during coin selection and before placing an order |
 | [**`silent-killers-and-traps.md`**](reference/silent-killers-and-traps.md) | Common configuration mistakes that stop a strategy from placing orders or make it behave unexpectedly, and how to fix them quickly |
@@ -193,6 +193,8 @@ To build a settings panel, use the [kernel settings reference](reference/setting
 
 [**MoonTerminal**](https://moonterminal.pro/) brings charts, orders, reports and strategies from several Moonbot cores into one desktop window. The cores place orders and keep trading when the desktop client closes. Current downloads support **Windows**, **macOS** and **x86-64 Linux**; the site provides installation instructions, an interface guide and FAQ.
 
+MoonStation, the server component of MoonTerminal, includes an MCP server for Codex, Claude and ChatGPT. Use it to read reports and logs from your trading cores. In MoonTerminal you choose which cores to share and whether the assistant can manage strategies, trade or change settings on each one. [Connect an AI assistant to your Station](reference/station-mcp-guide.md#connection-and-permissions)
+
 MoonTerminal's chart figures help with visual analysis and remain local to the terminal. They do not place orders or become inputs to core strategies; see [kernel and client roles](concepts/07-kernel-vps-and-infrastructure.md#kernel-and-client-who-does-what). For server trading, install the [native Linux core](reference/linux-installation.md) or use the Windows Moonbot terminal as a core.
 
 <p align="center">
@@ -209,6 +211,8 @@ flowchart LR
   TV["TradingView signals"] --> K
   TG["Telegram and MoonNews signals"] --> K
   K <-->|"MoonProto (UDP)"| MT["MoonTerminal<br/>(Windows · macOS; Linux x86_64 after v0.66.0)"]
+  AI["Codex, Claude or ChatGPT"] <-->|"MCP"| ST["MoonStation"]
+  ST <-->|"MoonProto (UDP)"| K
   K <-->|"MoonProto (UDP)"| CL["Classic Moonbot terminal<br/>(Windows PC)"]
   K <-->|"MoonProto (Rust SDK) / MoonCMD (UDP)"| APP["External applications<br/>(dashboards, analytics, Python scripts)"]
 ```

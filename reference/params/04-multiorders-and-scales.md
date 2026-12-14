@@ -8,6 +8,8 @@ This reference describes 10 parameters for building order grids (`Multiple Order
 
 ## 1. Building the order grid and the averaging step (Multiple Orders)
 
+For a spot short with your own coins and `OrderSizePercent=YES`, the weights share one percentage across the grid. [Worked example](03-buy-and-modifiers.md#spot-short-size).
+
 With `OrdersCount > 1` Moonbot creates a series of $k = 1 \dots \text{OrdersCount}$ independent orders per signal (in the `MoonShot` and `UDP` strategies the grid is forced off: `OrdersCount = 1`). The price, size and auto-cancel timer of the $k$-th grid order are determined by the selected progression mode (`Linear` or `Exponential`):
 
 * **Price step (`BuyPriceStep`, `BuyStepKind`):**

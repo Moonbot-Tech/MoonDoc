@@ -33,6 +33,8 @@ flowchart LR
 
 ---
 
+In a MoonTerminal build from tag `v0.71.0`, open **Strategies → Triggers** to see which strategies set a key, wait for it or use it to block entry. The map shows configured relationships. It does not tell you whether a key is currently active on a particular coin.
+
 ## 2. The trigger key: when it is lit and how long it lives
 
 ### Four events of the master strategy
@@ -127,7 +129,7 @@ A `MoonShot` shield catches a **sudden price drop**: its virtual order stands at
 
 **A take-profit ladder** ([template 04C](../examples/strategies/04-master-slave-scout-and-ladders.md), [“Triggers Master/Slave” Tab](https://moonbot.pro/documentation/general-parameters-for-all-strategies/triggers-masterslave-tab)). The master buys the first part and lights `TriggerKeyBuy = 30`; slave `EMA`s (`OneOrderPerMarket = NO`, no `JoinSellKey`) buy their parts and place independent take-profits at `+0.8`, `+1.6`, `+2.8%`, each with its own stop and trailing. The key clearing rule is in section 4.
 
-**Choosing depth via `BuyDelay`.** The order placement delay (`0 .. 3000` ms) by itself does not “assess” the spike in any way. The meaning appears in a pair with blocking keys: if during the delay a deeper step managed to light a key that the shallow one has in `TriggerKeysBL`, the shallow one is canceled — the cascade itself chooses the depth by the strength of the spike. It works only with `DontCheckBeforeBuy = NO`: it is the re-check before placement that sees the blocking key.
+**Choosing depth via `BuyDelay`.** The order placement delay (`0 .. 15000` ms) by itself does not “assess” the spike in any way. The meaning appears in a pair with blocking keys: if during the delay a deeper step managed to light a key that the shallow one has in `TriggerKeysBL`, the shallow one is canceled — the cascade itself chooses the depth by the strength of the spike. It works only with `DontCheckBeforeBuy = NO`: it is the re-check before placement that sees the blocking key.
 
 **Close the slave together with the master** ([“Triggers Master/Slave” Tab](https://moonbot.pro/documentation/general-parameters-for-all-strategies/triggers-masterslave-tab)). The master has identical `TriggerKeyProfit = 40` and `TriggerKeyLoss = 40`; the slave has `TriggerKeysBL = 40=2` (or `TriggerSecondsBL = 2`) and `SellByTriggerBL = 40`. This is how a bellwether coin closes positions on the coins that follow it.
 
@@ -143,6 +145,8 @@ A coin that gave clean bounces for half an hour can go into a series of stops. A
 | **What it counts** | The total of all closed trades on the coin since the last reset — by any strategy, manual and **virtual**, plus funding and liquidations | The total of **this strategy's** trades on this coin, in `USDT` |
 | **How it resets** | `Menu → Reset Session`; “Auto reset session per N hours” without trades and the “Session Cap” upper limit — in Settings → Autostart | By its own thresholds and the `SessionResetTime` decay |
 | **Emulator** | Virtual trades count like real ones: a scout with `AutoSell = YES` moves the `SessionProfitMin / Max` of the coin's live strategies. The “Ignore Emulator Trades” checkbox (Autostart) does not affect the session — it excludes the emulator only from the loss calculation for autostop | A virtual trade closing changes the strategy session the same way as a real one |
+
+**Resetting one market.** `Reset session on market` clears the coin’s session profit and its strategy records, including the `SessionPenaltyTime` pause. Other markets keep theirs. `Menu → Reset Session` on the core clears all markets and the hourly result used for automatic screenshots. Both commands leave orders and positions in place.
 
 ### How the strategy session works
 

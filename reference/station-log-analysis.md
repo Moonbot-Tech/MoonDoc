@@ -16,7 +16,7 @@ Diagnostic collection changes this Station connection's log-delivery subscriptio
 
 ## What the live stream includes
 
-ActiveLib exposes `ServerLogEvent`: message text and a timestamp. The kernel's normal `LogDiag` path forwards these messages after its secret redaction. The event has no structured severity, market identity, request ID or source-file line number.
+ActiveLib’s `ServerLogEvent` includes a timestamp, text and a level. A compatible client can request log levels from the core. This Station observation retains the text and times. It does not expose severity, a market identity, request ID or source-file line number as separate fields.
 
 It is a stream of new messages, not a file-download interface. It does not provide `LOG_ADD`, `LOG_NET`, raw WebSocket files, `strat_edit.log` or a historical archive. `LogFileOnly` messages, including detailed order-stream diagnostics on some exchanges, are not forwarded. Increasing verbosity does not turn a file-only message into a live event.
 

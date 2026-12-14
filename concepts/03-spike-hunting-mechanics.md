@@ -51,7 +51,11 @@ The boundaries are visible on the chart: right-click **“Filters on charts”**
 
 ### Which price to count from: `MShotUsePrice`
 
+<a id="mshot-use-price"></a>
+
 `Trade` is the recommended mode: for a long, the **worse** of two prices is taken — the last trades and the best bid (in a short — the ask). So it sees both a print that pierced the book and the disappearance of buyers below the price. `BID` and `ASK` look only at the order book and do not see trades through it; `ASK` holds the order higher on a brief spread widening without trades. If the feed is stale, in `Trade` mode the order is counted from the order book — from the bid in a long, from the ask in a short. In the strategy text `ASK` is written in capitals, `Trade` in any case; any other spelling (for example, `Ask`) is silently read as `BID`.
+
+Four seconds without a trade on this market, or four seconds of lag on the main feed, leave the book as the reference. There is also a per-market check. If a trade arrives more than four seconds late, a fresh trade on another coin cannot clear that lag. The bot waits for a trade on the same pair arriving less than two seconds late. This keeps MoonShot and MoonHook from switching back and forth as the delay fluctuates.
 
 `MShotMinusSatoshi = YES` keeps the limit order from standing flush against the reference price. This is for coins with a coarse grid, where one price step is already a percent or more: without the offset, an order on such a coin stands effectively at market.
 
@@ -76,7 +80,7 @@ Do not confuse this with the neighboring `Delta Modifiers` tab: there, `SellModi
 
 ### Two delays and the fast algorithm
 
-**`MShotReplaceDelay`** is the pause before moving the order deeper when the price has come closer than `MShotPriceMin`. This is not protection but a compromise: with zero, the order manages to escape from under a fast but not instant spike — there will be no trade; with a delay, the spike fills the limit order, but a smooth slide also fills it more often. The terminal tooltip names values of the order of `0.032–0.064` s for mid-range shots designed for a series of two or three hits in a row. If the price returned to the corridor during the pause, the countdown is reset.
+`SellModifier` changes the take-profit price when the exit is calculated. `StopLossModifier` applies to the first stop when the exit is placed, after `SellDelay`. The deltas may change during that wait. `MShotAdd*` adjust the entry distance while the order rests.
 
 **`MShotRaiseWait`** is the pause before pulling the order up closer to a price that has moved away, and it has two roles. The first is protection against a counter-move: after a vertical burst upward the price often flies right back, and an order that jumped after the top of the candle takes a counter hit. The second is **memory depth**: the same seconds set the window in which the terminal looks for the price low (in a short — the high) and uses it as the reference for `MShotPrice`. A new strategy starts with `30` seconds: until the low of the last half minute moves up, the order will not follow the price. Minutes in this parameter glue the order to a bottom passed long ago — and on a re-placement downward the order distance will also be measured from the old low, deeper still. Any re-placement resets the countdown.
 
@@ -145,7 +149,7 @@ The hook's take-profit is counted from the spike depth, not from `SellPrice`: `H
 
 <a id="moonhook-rearm"></a>
 
-On a kernel labeled **7.73 N2**, an unfilled MoonHook whose buy was removed because the filters failed, or because a replace price went stale, keeps the same worker for up to 10 minutes. The log says `MoonHook waiting to rearm (up to 600 sec).` The buy is placed again after the conditions hold for two continuous seconds: a managed hook recalculates the corridor price, a fixed one keeps the price it had. `AutoCancelBuy`, an explicit cancel and a fill end the wait sooner. A restart does not resume it. The log then says `MoonHook order resumed.` or `MoonHook rearm timeout (600 sec).` The exchange min/max restriction cancels a standing strategy buy even with `CheckAfterBuy` off, and this wait is what lets the hook come back; see [filter order](../reference/filter-execution-order.md).
+An unfilled MoonHook whose buy was removed because the filters failed, or because a replace price went stale, keeps the same worker for up to 10 minutes. The log says `MoonHook waiting to rearm (up to 600 sec).` The buy is placed again after the conditions hold for two continuous seconds: a managed hook recalculates the corridor price, a fixed one keeps the price it had. `AutoCancelBuy`, an explicit cancel and a fill end the wait sooner. A restart does not resume it. The log then says `MoonHook order resumed.` or `MoonHook rearm timeout (600 sec).` The exchange min/max restriction cancels a standing strategy buy even with `CheckAfterBuy` off, and this wait is what lets the hook come back; see [filter order](../reference/filter-execution-order.md).
 
 ---
 
@@ -158,7 +162,13 @@ You see a coin with live spikes on the chart and understand at what depth to cat
 3. **Enable the manual strategy.** `Menu → Manual Trading → Use Manual Strategy`, then select the needed `Manual` — by name above the chart or with a button; buttons and hotkeys are configured in `Settings → Hotkeys → Manual Strategies`.
 4. **Click into the order book.** An order with a green corridor bar appears at the chosen depth. The distance is counted from the live price, and when there are no trades — from the order book. The corridor is proportional to the click depth: the farther the order, the wider the corridor and the rarer the re-placements. The take-profit scales from the click depth and `HookSellLevel`: the deeper you caught, the higher the take-profit.
 
-What matters to know: a manual hook works even with `Autodetect` off and without checkboxes on the strategies; its lifetime is the slave's `AutoCancelBuy` (`0` — until filled or manually canceled); when the terminal closes, manual hooks are removed from the exchange. The slave's filters also apply: a coin from its black list — the order will be placed and immediately canceled. So the filters are kept in `Manual`, and the slave gets `IgnoreFilters = YES`, after checking its coin lists. `HookRepeatAfterSell` is read from the slave: after a profitable take-profit, the next hook goes at the same percentage distance without your involvement.
+A manual hook works even with `Autodetect` off. Check the selected MoonHook strategy’s `AutoCancelBuy`, coin lists and filters. `HookRepeatAfterSell` controls another entry after a profitable exit.
+
+<a id="manual-hook-restore"></a>
+
+**What happens if I close the window?** If the window is a client of a VPS core, the core keeps managing the hook. Shutting down the trading bot itself requests cancellation of the unfilled entry. By default, on restart it takes the saved percentage corridor and prices a new entry from the current market. You do not need to press Start.
+
+A live hook waits for the first balance update. The bot then makes up to five checks for the market, price, strategy and entry conditions. `manual hook restored` means the bot has started managing the hook. Look for the exchange response to confirm placement. An existing position continues under management. **Cancel All Buys** clears waiting hooks too. [Cancel entry orders when exiting the bot](../reference/settings/01-startup-and-protection.md#autostartconfig2-cancel-buys-on-exit) prevents hook restoration.
 
 ---
 

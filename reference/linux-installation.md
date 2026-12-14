@@ -2,13 +2,13 @@
 
 The native Linux kernel runs Moonbot on a server without a desktop. Connect to it from Moonbot for Windows or [MoonTerminal](https://moonterminal.pro/); trading continues when you close the client or disconnect SSH.
 
-This guide covers **Moonbot 7.73**. For monitoring, logs, exchange changes and updates after installation, see [Linux kernel commands](linux-kernel-commands.md).
+This guide covers **Moonbot 7.75**. For monitoring, logs, exchange changes and updates after installation, see [Linux kernel commands](linux-kernel-commands.md).
 
 ## Download and choose an installation method
 
 **Full release distribution:** [MoonBot.zip for Linux x86-64](https://api.moonbot.pro/files/linux/MoonBot.zip).
 
-The release download becomes available when 7.73 is published. If it returns `404`, wait for publication. Use the full distribution for a new installation: `botupdate.zip` is an update package for an existing installation and does not contain the service template or installation instructions.
+Use the full distribution for a new installation: `botupdate.zip` is an update package for an existing installation and does not contain the service template or installation instructions.
 
 | Method | What it installs | Best fit |
 | :--- | :--- | :--- |
@@ -20,7 +20,7 @@ The older [Moonbot for Linux package based on Wine](https://moonbot.pro/moonbot-
 
 ## Prepare the VPS
 
-- **Ubuntu 24.04 x86-64** is the verified system. The native package requires x86-64, systemd and glibc 2.38 or newer. Wine, a graphical desktop, a compiler and Python are not required; the archive includes the libraries and fonts.
+- Use x86-64 Linux with systemd and glibc 2.38 or later. Tested systems include Ubuntu 24.04, Ubuntu 26.04 LTS, Debian 13 and Arch Linux. Stock Debian 12 has an older glibc. The package includes the libraries and fonts for headless operation. The OS update checker uses Python 3.
 - Have SSH access as `root`. The Windows wizard also accepts another administrator account with passwordless `sudo`.
 - Choose a separate folder and a free **UDP port** for each kernel. The default MoonProto port is **3000**. Allow it in the provider firewall and, if enabled, the VPS firewall.
 - Add the address the core uses to reach the exchange to that API key's allowed IPs. On a server with one address, that is the server's primary address. MoonTerminal can send one core's exchange connections from another IPv4 address on the same interface ([Outgoing IP](linux-kernel-commands.md#outgoing-ip)); the key must allow that address. Use the permissions required for trading, without withdrawal permission.
@@ -41,9 +41,10 @@ The selected exchange, API keys, strategies and emulator mode transfer with the 
 
 ## Use MoonTerminal
 
-In **MoonTerminal v0.69.2**, open **Settings → Cores → Connect a core…**. The same wizard opens when there are no connected cores.
+In **MoonTerminal**, open **Settings → Cores → Connect a core…**. The same wizard opens when there are no connected cores.
 
 - **Connect to a Moonbot core** connects to an existing installation without downloading a package. Follow [Connect by key](#connect-by-key).
+- **Connect a running Linux core** uses SSH to find an existing running service and read its connection key. If you already saved the connection but disabled it, enable the core and its group under Connections.
 - **New core on a Linux server** and **Move a core to a Linux server** use the full [MoonBot.zip](https://api.moonbot.pro/files/linux/MoonBot.zip) release. The package includes the `mb` command, installed on the server PATH as `mb` and `moonbot`. A failed download stops installation.
 
 The old v0.65.12 wizard installs a test build. Update MoonTerminal or use the manual release installation below if you still run that version.
@@ -71,7 +72,7 @@ On **New core** without **Demo mode**, the installer does not enable MoonProto b
 
 If this terminal cannot save the core's row, login on the server can still finish, but there is no row to connect to. The stuck screen shows that error. **Check again** retries the login and, once initialization has finished, reads the exchange list and that exchange's connection package again. **Fix the keys** is available once the core has listed its exchanges, including before the row exists. Wait until exchange login and the terminal connection both complete.
 
-**Demo mode** is a tick on the **New core on a Linux server** card in v0.69.2. The core installs from that same release and starts on Moonbot's demo settings: Moonbot's demo account on Binance, trading in the emulator, so no trade goes to the exchange. The wizard skips the exchange and API key step and turns MoonProto on for the exchange those settings already use. The done screen shows **Demo mode** and leaves the core in the emulator. Ticking **Demo mode** also selects that card. After the install has started, the tick stays as it was. Only a new core offers it.
+**Demo mode** is a tick on the **New core on a Linux server** card. The core installs from that same release and starts on Moonbot's demo settings: Moonbot's demo account on Binance, trading in the emulator, so no trade goes to the exchange. The wizard skips the exchange and API key step and turns MoonProto on for the exchange those settings already use. The done screen shows **Demo mode** and leaves the core in the emulator. Ticking **Demo mode** also selects that card. After the install has started, the tick stays as it was. Only a new core offers it.
 
 To trade on your own account after the wizard finishes, open **Exchange API keys** from the core menu in [Manage the core from MoonTerminal](linux-kernel-commands.md#manage-the-core-from-moonterminal). If the demo login stops before that, **Connect my own keys** opens the exchange and key form in the wizard. **Check again** retries the demo login. The demo account's keys cannot be corrected on that screen.
 
@@ -83,9 +84,9 @@ Keep the key file or MoonTerminal data folder that holds this access. Other auth
 
 If `/etc/ssh/sshd_config.d/00-moon-password.conf` is present, this close and the station's SSH hardening move it aside, because that file would keep password and root login open. A failed close puts it back. A file an earlier successful close already set aside is not restored when a later install rolls back.
 
-MoonTerminal v0.69.2 prepares swap on **New core** and **Move a core** when the server needs it. After the package checksum passes, and before the core's first start, a server with 1 GB of memory or less and with no swap turned on gets a 1 GB file, `/swapfile`. The wizard turns it on and adds it to `/etc/fstab` as swap with `nofail`, so a later boot still tries it and continues if it cannot. The disk must keep at least 2 GB free beside that file. With less free space, no file is made and the progress line says how much is free. A server with more memory, or with swap already on, is left as it is, and the log says nothing about swap. An existing `/swapfile` that is present but not in use is left untouched. If the file cannot be created, the progress line gives the reason and the install continues. The file belongs to the server: removing the core does not remove it, and a later step that fails still leaves it. The manual steps below do not create this file.
+MoonTerminal prepares swap on **New core** and **Move a core** when the server needs it. After the package checksum passes, and before the core's first start, a server with 1 GB of memory or less and with no swap turned on gets a 1 GB file, `/swapfile`. The wizard turns it on and adds it to `/etc/fstab` as swap with `nofail`, so a later boot still tries it and continues if it cannot. The disk must keep at least 2 GB free beside that file. With less free space, no file is made and the progress line says how much is free. A server with more memory, or with swap already on, is left as it is, and the log says nothing about swap. An existing `/swapfile` that is present but not in use is left untouched. If the file cannot be created, the progress line gives the reason and the install continues. The file belongs to the server: removing the core does not remove it, and a later step that fails still leaves it. The manual steps below do not create this file.
 
-Moonbot's own **Menu → VPS setup**, in the build labeled 7.73 N2, uses a different file on the same small server. Before the kernel's first start, a server with 1 GiB of RAM or less and with no swap turned on gets `/swapfile.moonbot`, turned on by the systemd unit `swapfile.moonbot.swap`, when `/` has at least 2 GiB free. The file stays across reboot and after the instance is removed. If that file or unit is already there, or the disk is short, the wizard reports the reason and the install continues. This is not MoonTerminal's `/swapfile`.
+Moonbot's own **Menu → VPS setup** uses a different file on the same small server. Before the kernel's first start, a server with 1 GiB of RAM or less and with no swap turned on gets `/swapfile.moonbot`, turned on by the systemd unit `swapfile.moonbot.swap`, when `/` has at least 2 GiB free. The file stays across reboot and after the instance is removed. If that file or unit is already there, or the disk is short, the wizard reports the reason and the install continues. This is not MoonTerminal's `/swapfile`.
 
 ### Choose the core's outgoing address
 

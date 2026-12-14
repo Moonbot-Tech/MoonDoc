@@ -25,16 +25,17 @@ In a client connected to the kernel, latency is shown as two numbers — for exa
 
 ### Kernel and client: who does what
 
-The kernel (the **Kernel (VPS)** checkbox in the `Moon Proto` window, opened via `Menu → Moon Kernel`) holds the connection to the exchange, receives trades and order books, calculates filters and detects of **all ticked strategies** — regardless of `AutoBuy` — places and re-places orders, manages positions by take-profit, stop and trailing, stores sessions and triggers. The client (the **Terminal** checkbox) draws charts and order books, takes your clicks and strategy edits and passes them to the kernel. The client's access to the kernel is protected by a key. On the kernel, if there is no key yet, press **New Key** before you change the port or the **Kernel (VPS)** tick; then **Apply**, **Copy Key**, and paste that key on the client. **New Key** reloads the Moon Proto window from the last applied settings and drops a port or tick that has not been applied. The full order is in [connect by key](../reference/linux-installation.md#connect-by-key). Commands and private data go over UDP encrypted; only public reference data — the market list and candles — is transmitted in the open. The functionality is available in PRO and in Free with the MoonBonus module.
+The kernel (the **Kernel (VPS)** checkbox in the `Moon Proto` window, opened via `Menu → Moon Kernel`) holds the connection to the exchange, receives trades and order books, evaluates filters and detects signals for **running strategies** — regardless of `AutoBuy` — places and re-places orders, manages positions by take-profit, stop and trailing, stores sessions and triggers. The client (the **Terminal** checkbox) draws charts and order books, takes your clicks and strategy edits and passes them to the kernel. The client's access to the kernel is protected by a key. On the kernel, if there is no key yet, press **New Key** before you change the port or the **Kernel (VPS)** tick; then **Apply**, **Copy Key**, and paste that key on the client. **New Key** reloads the Moon Proto window from the last applied settings and drops a port or tick that has not been applied. The full order is in [connect by key](../reference/linux-installation.md#connect-by-key). Commands and private data go over UDP encrypted; only public reference data — the market list and candles — is transmitted in the open. The functionality is available in PRO and in Free with the MoonBonus module.
 
 What follows from this for the trader:
 
-- **A closed laptop stops nothing.** Strategies, stops and trailing live on the kernel; the client can be switched off at any moment. On the next connection the kernel itself sends the current orders and state. Trades made by the kernel without the client do not get into the client's report — look at the report for them on the kernel.
-- **The source of truth is the kernel.** Enabled a strategy from one client — it is enabled on the kernel and on all other clients; strategy edits go to the kernel and from there to everyone. Several clients can be connected to one kernel — the classic Moonbot and [MoonTerminal](https://moonterminal.pro/) at the same time. MoonTerminal v0.69.2 provides Windows, macOS and x86-64 Linux downloads.
-- **The kernel is always ready to trade.** At startup and after settings are applied from the client, it enables autostart, autodetect and strategies by itself. The Moonbot client cannot create manual pending orders from the chart in kernel mode — for a conditional entry use a strategy with `BuyStop` / `BuyLimit` ([chapter 06](06-orders-exits-and-stops-cascade.md)).
-- **Updating from the client updates everything.** Launching an update on the client updates the kernel and all connected clients — the terminal and kernel versions do not diverge.
-- **Time zones must match** on the kernel and the client, otherwise the funding time on the client shows as zero.
+- **Close the laptop.** The core still trades and monitors stops. If a trade opened and closed while your Moonbot client was disconnected, look in the core’s report. In Full Proxy the client can catch up on funding and liquidation records when their respective save options are on.
+- **Checked and running.** You can uncheck a running strategy before applying the new selection. Look at the set the core reports as running. In [MoonTerminal](https://moonterminal.pro/) a dash in the core’s count means that the list has not arrived. Turning off `AutoBuy` leaves signal detection on.
+- **Restarting the core.** On startup the MoonProto server enables monitoring, detection and automatic startup of checked strategies. Stop leaves the selection intact. Uncheck a strategy and save that selection on the core if you want it to stay off. [Startup settings](../reference/settings/01-startup-and-protection.md#autostartconfig-remember-state).
+- **Which instance updates?** A core-only update leaves other clients on their existing versions. After a group update check each instance’s version when it reconnects.
+- **Telegram Mini App.** The owner can open settings by tapping a strategy name. After Save, wait for the core to confirm. If someone changed the strategy in the meantime, reload it before editing. **Start all** starts the checked strategies. Unchecked ones stay off.
 - **The Pencil in the pair draws on the kernel**, and what is drawn is seen by all the kernel's strategies — more on this in [chapter 08](08-testing-debugging-and-analytics.md).
+- **Conditional entry from a Moonbot client.** Use a strategy with `BuyStop` or `BuyLimit` to enter on a price crossing.
 - **MoonTerminal's own levels are not the Pencil.** **Auto figures** are lines MoonTerminal draws on that chart only. They are not orders and are not sent to the core, so a strategy does not see them. **Pin as figure** copies a line into that chart's local figures at full opacity. The copy starts with no alert and is not shared, and the automatic line remains. A two-line pattern copies as two figures.
 
 ### MoonTerminal auto figures
@@ -81,19 +82,21 @@ On the `Autostart` tab there are two protections the site advises enabling on a 
 
 For fast strategies — `MoonShot` with a short corridor, `MoonStrike`, `Drops` with a small price drop — the site recommends a non-zero **`HFT`** (the `Buy conditions` tab): this is the order-placement request validity window in milliseconds. If the command reached the exchange late — for example, the server's ping jumped — the exchange can reject the stale request, and you will not enter "a different market". This window does not cancel an order already accepted by the exchange. The example from the site: on servers with a 10–20 ms ping they set `HFT = 100`, and raise it to 200–300 on rejections. A rejection by `HFT` is a routine event, the bot reports it in Telegram, and the `-1021` error in the log with `HFT` enabled does not count as an API error.
 
-### Moon Streamer — for manual trading, not for the server
+<a id="moon-streamer--for-manual-trading-not-for-the-server"></a>
 
-Moon Streamer (`Menu → Moon Streamer`, a PRO module activated for Moon Credits) is accelerated chart transmission from a server in Tokyo to the home computer for when, because of exchange lags, trades disappear from the local chart. It is needed for **manual** trading on a local machine. On a trading VDS with autotrading it is not required and, by the site's warning, may interfere with the terminal's operation.
+### Moon Streamer
 
-The menu checkbox is the reception switch. On the Windows build labeled 7.73 N1 a connected MoonProto client can set that same switch. The core saves it and keeps running. The value reported back is the saved switch: on, off, or unknown when the core does not report one. Unknown is its own reading. Whether Tokyo is actually connected is a separate fact, and this value does not carry it. Setting the switch to the value it already has asks the core to send the current value again. An older core ignores the request, and the menu checkbox remains the control. The request leaves the stream server and its address as they are. With **Full Proxy** the chart trades already come from the kernel, so this switch leaves that feed as it is.
+Moon Streamer (`Menu → Moon Streamer`, a PRO module activated for Moon Credits) is accelerated chart transmission from a server in Tokyo to the home computer for when, because of exchange lags, trades disappear from the local chart. It is needed for **manual** trading on a local machine. Avoid the shared streamer on a VPS running automated strategies.
+
+In MoonTerminal, open the core’s **General → Moon Streamer** settings. When reception is active, that core takes its trades from the streamer. **No stream** means the trades have stopped. Turn reception off to return to the exchange feed. The option to serve trades to other bots is independent.
 
 ### Linux: two different routes
 
 The site publishes **Moonbot for Linux** — a self-contained container with the Windows version of the terminal under Wine. It needs a graphical desktop environment; Debian 12 is recommended (Ubuntu 20.04–24.04 and RHEL 9-based systems are also verified). This is a way to run the **ordinary windowed terminal** on a Linux machine. An important limitation from the same page: new versions of the bot do not work under Wine, it must not be updated there, and after an accidental update — roll back with the `./MoonBot -R` command.
 
-The second route is the **native windowless kernel for Linux**: a systemd service controlled through MoonProto from Moonbot for Windows or MoonTerminal. The verified system is Ubuntu 24.04 x86-64; no graphical desktop is needed on the server.
+The second route is the **native windowless kernel for Linux**: a systemd service controlled through MoonProto from Moonbot for Windows or MoonTerminal. The verified system is Ubuntu 24.04 x86-64; no graphical desktop is needed on the server. Schedule [Linux package maintenance](../reference/linux-kernel-commands.md#update-linux) for a time when you can take down entries across the VPS.
 
-Moonbot **Menu → VPS setup** and the **MoonTerminal v0.69.2** wizard install the full Linux release. MoonTerminal can also create a core with demo settings and help connect an existing core by key. Its wizard offers to disable password SSH after checking key access and prepares swap on a small server when needed. See [Download and install the Linux kernel](../reference/linux-installation.md) for the steps, prerequisites and handover checks.
+Moonbot **Menu → VPS setup** and the **MoonTerminal** wizard install the full Linux release. MoonTerminal can also create a core with demo settings and help connect an existing core by key. Its wizard offers to disable password SSH after checking key access and prepares swap on a small server when needed. See [Download and install the Linux kernel](../reference/linux-installation.md) for the steps, prerequisites and handover checks.
 
 ---
 
@@ -155,12 +158,18 @@ Hyperliquid is an exchange on its own blockchain: every placement, re-placement 
 
 ---
 
+### Switching markets in MoonTerminal
+
+Select the currency beside the connected core’s name when it offers a choice. Before leaving USDT for USDC on Binance USD-M, the core checks the USDT markets for open orders, conditional orders and positions. Active orders managed by the bot also block the change. Each currency loads its own strategy set.
+
+On Hyperliquid futures, selecting a deployer changes the market for every terminal connected to the core. Orders or a position on the current deployer block the switch. Deployers with the same settlement currency share a report history. After reconnecting, check the market and currency beside the core’s name.
+
 ## 5. Summary cheat sheet
 
 | Task | Rule |
 | :--- | :--- |
 | **Server** | One Moonbot — one VPS and one IP; close to the exchange, with a guaranteed CPU; VDS optimized mode, a fixed page file, auto-logon and autostart; Defender, Windows updates and the daylight saving switch disabled; no "memory cleaners". Watch the Problems window |
-| **Kernel and client** | The kernel trades and calculates all ticked strategies, the client displays; `Full Proxy` on the client; the same key and port, the kernel port does not coincide with the bot's other UDP ports; `V2` masking on both sides when blocked; the same time zones |
+| **Kernel and client** | The kernel trades and runs the active strategies, the client displays; `Full Proxy` on the client; the same key and port, the kernel port does not coincide with the bot's other UDP ports; `V2` masking on both sides when blocked |
 | **Linux** | Windowed terminal — the Wine container (pinned version, do not update); server trading — the [native kernel](../reference/linux-installation.md) with a Moonbot or MoonTerminal client |
 | **Control bot** | A separate server at another hoster, PRO; the `O` / `P` / `IP` monitoring options are configured separately; `SafeGuard` sells any position without a closing order near the market; the position mode matches the working bots; "Ignore the order replacing errors" on all; emulation off |
 | **Binance Futures** | `Quantitative Rules` is a terminal heuristic, not immunity; narrow the coin list in advance before a listing |

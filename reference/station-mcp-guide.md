@@ -1,12 +1,33 @@
 # Using MoonStation MCP with an AI assistant
 
-MoonStation collects reports and maintains connections to MoonBot trading cores. Its MCP interface lets an authorized AI read those connections and request specific changes through ActiveLib MoonProto. Telegram is a separate feature and is not required.
+MoonStation, the server component of MoonTerminal, has a built-in MCP server. An AI assistant connects to the Station over MCP. The Station reads reports and sends authorized commands to your MoonBot trading cores over ActiveLib MoonProto. Telegram is optional.
 
-This guide describes the Station MCP tools in MoonTerminal v0.69.2. Read the tool catalog exposed by the connected Station: an older installation may not provide all of them. Documentation describes meaning; live core snapshots and schemas describe the connected account.
+The examples use MoonTerminal v0.70.4 unless a different build is specified. Check the tool catalog of the connected Station for available calls and use the core’s snapshots and schemas for that account.
+
+## Connection and permissions
+
+Start in MoonTerminal under **Settings → AI access**. If you are helping the owner connect an assistant, follow the steps for the app they want to use. The public MCP at `https://moonterminal.pro/mcp` searches the MoonTerminal documentation. Each owner's Station has its own connection details.
+
+**Codex or Claude.** Choose **Enable and set up MCP** if there is no address yet, then **Copy connection address**. Give Codex or Claude this address. The Station sets up HTTPS and checks that the address is reachable. [Illustrated Station setup](https://moonterminal.pro/faq/station-ai-connect/)
+
+- **Codex:** Register the copied address with `codex mcp add moonstation --url "<station address>"`. If sign-in does not start automatically, run `codex mcp login moonstation`. The authorization page in the browser shows a code.
+- **Claude:** In **Settings → Customize → Connectors → Add → Add custom connector**, paste the address and start the connection. The authorization page shows the code.
+
+**ChatGPT.** MoonTerminal v0.69.3 introduced the OpenAI tunnel. If the Station already shows **The tunnel is connected to OpenAI**, reuse its tunnel ID and go to step 3.
+
+1. In OpenAI Platform, open **Settings → Tunnels**, create a tunnel and copy its ID (`tunnel_…`). Create a restricted API key in the same project with permission to use Tunnels.
+2. In MoonTerminal, enter the tunnel ID and key in **Settings → AI access → ChatGPT**, then click **Connect ChatGPT**. The key belongs in this form. Wait until the Station reports that the tunnel is connected.
+3. In ChatGPT, open **Plugins → Browse catalog → Add → Add custom MCP server**. Choose **Tunnel**, enter the same tunnel ID, select **No authentication**, create the plugin and connect it. Select the plugin in a chat and ask it to list your cores. The first tool call returns a Station approval code in the chat. [ChatGPT setup walkthrough](https://moonterminal.pro/faq/station-chatgpt-connect/)
+
+**Approve and verify.** In MoonTerminal, enter the code under **Approve a connection**. Use the code from the browser for Codex or Claude, or from the chat for ChatGPT. Select the cores the assistant may read. **Strategies**, **Trading** and **Settings** add permissions individually for each core. Click **Approve selected access**, then ask the assistant: *“Call `station_overview` and show me the cores I shared and your permissions on each one.”*
+
+**If a permission is unavailable.** The Station can grant only the permissions the client requested. If Codex requested only `read` and you also want it to edit strategies, run `codex mcp login moonstation --scopes read,strategies`. To make all four choices available to the owner, use `--scopes read,strategies,trading,settings`. Approve the new code and select what to grant. Within the requested permissions, **Change permissions** takes effect on the next call. [Managing an existing connection](#managing-an-existing-connection)
 
 ## Overview
 
 Start with `station_overview`. It lists only the cores authorized for this AI client. Each core is a short row: its connection, whether the strategy engine is running (`trading`), and `problems`, the count of findings that core's own detectors have confirmed. `problems` is null when the core has sent no list; that is unknown, not healthy. The row adds `stale`, `runtime_started: false` or `report_catch_up` only when that is the case. Load, latency, version, autodetect, the connection generation and the report-sync progress are on `core_state` with `section=status`. A core ID identifies a configured core on this Station; a strategy ID and an order UID are local to that core.
+
+A `compact: true` entry identifies a RAM-saving core. When the field is absent, read `core_state` with `section=status`. There `false` means full mode and `null` means the mode has not been reported. A shared chart alone does not establish that this core has loaded a particular market.
 
 Core, strategy and order identities are decimal strings in MCP. Copy them exactly; do not convert them to JavaScript numbers, which can round a 64-bit identifier. Strategy-kind ordinals, counters and timestamps remain numeric.
 
@@ -57,28 +78,34 @@ Use `operation_get` after applying. Distinguish:
 | :--- | :--- |
 | Queued in Station or ActiveLib | Dispatch has not yet been established |
 | Submitted | The command entered an ActiveLib queue; observe the core and exchange result |
-| Confirmed strategy | The matching strategy revision was observed as requested |
+| Confirmed strategy | The SDK confirmed the revision. For the requested values check `execution_confirmed` and the saved echoes. Read `active` separately to check execution on the core. |
 | Adjusted strategy | The core saved different values. Read them as [Strategies](#strategies) describes for this Station |
 | Superseded strategy | Another revision displaced this submission |
 | Confirmed settings | All requested values appeared in a subsequent full snapshot; this is observation, not a transaction acknowledgement |
 | Rejected | Admission or a local precondition failed; read the stated reason |
 | Unknown or timeout | The action may already have happened; do not automatically repeat a trading command |
 
-The preview checks supported types and current preconditions. It is not a backtest, profitability assessment or atomic lock on the exchange. Other terminals and the market can change state after dispatch. Operations across cores are separate operations, not one all-or-nothing transaction. In v0.69.2, one `strategy_edit` list on a single core is admitted together or refused before dispatch; [Strategies](#strategies) says when that list is refused.
+**Station builds from tag `v0.71.0`.** With a Moonbot 7.75 core, a confirmed Start or Stop acknowledges that particular request. Query `strategy_list` for the current running set and read orders separately. When a receipt is missing, the operation can remain submitted. A changed connection can leave it unknown. Check current state before deciding whether to act again.
+
+For `order_place`, query `operation_get` with the same operation ID. The Station looks for a unique new order on the requested market and side. Its `deal` can follow the open order into the closed trade in the report. An ambiguous match stays unknown. Do not submit a second entry to test whether the first one went through.
+
+The preview checks supported types and current preconditions. It is not a backtest, profitability assessment or atomic lock on the exchange. Other terminals and the market can change state after dispatch. Operations across cores are separate operations, not one all-or-nothing transaction. One `strategy_edit` list on a single core is admitted together or refused before dispatch; [Strategies](#strategies) says when that list is refused.
 
 ## Strategies
 
 Read `strategy_list`, then `strategy_read` and `strategy_schema` for the selected core and kind. Use the schema's exact field names, types, visibility and current dynamic choices. Preserve all fields not requested by the user.
 
-Name `fields` on `strategy_read` when you need a few values. A name in `absent_fields` was not sent by the core: it equals the schema default, or it is not a field of this kind. `strategy_schema` tells which. Leave it unchanged until the schema shows that it belongs to this kind and that you intend a value other than the default. `strategy_compare` returns only the fields that differ between live strategies of one name. A null there is a field that core did not send. A long coin list is shown as its size and how it differs from the first strategy, unless `full_lists` is true.
+`checked` identifies the selection for Start. `active` tells you whether the core reports the strategy as running. After Stop a checked strategy can have `active=false`. A null value means the running set is unknown. Before deleting a strategy, wait for confirmation that it is both unchecked and inactive.
+
+Ask `strategy_read` for the `fields` you need. A field in `absent_fields` has no saved value in that snapshot. Use `field_status` to check applicability and origin. Without a usable schema default, keep an omitted value unknown. An explicit zero or false is a value. `strategy_compare` returns only the fields that differ between live strategies of one name. A null there is a field that core did not send. A long coin list is shown as its size and how it differs from the first strategy, unless `full_lists` is true.
 
 `strategy_edit` changes fields on an existing strategy. `checked` and `path` are separate attributes. `apply_to_orders` explicitly requests propagation to existing orders; do not infer that the user wanted to alter an already open trade. `strategy_create` creates an unchecked strategy. Creation alone does not start it. Deleting a strategy does not close its existing positions. The strategy must already be unchecked, and that change observed, before deletion is accepted.
 
-In v0.69.2, `strategy_edit` accepts an `edits` list for one core. Each entry names one strategy and its requested changes; `apply_to_orders` applies to the whole list. Older Stations use a single-strategy shape, so read the connected catalog rather than guessing the arguments.
+`strategy_edit` accepts an `edits` list for one core. Each entry names one strategy and its requested changes; `apply_to_orders` applies to the whole list. Older Stations use a single-strategy shape, so read the connected catalog rather than guessing the arguments.
 
 One invalid or repeated strategy ID, a pending edit or a rejected field refuses the preview for the whole list. Combine changes to one ID in one entry. Strategies already holding the requested values are left out of the send. Before dispatch, the Station checks that every listed strategy still matches the preview. A change on any of them refuses the batch. This protects admission; it is not a transaction or rollback guarantee on the core. Different cores require separate operations.
 
-The preview shows changed fields. Long lists can be summarized; request `full_lists` when their exact contents matter. After applying, `operation_get` classifies each submitted strategy as confirmed, adjusted, superseded or unknown. `execution_confirmed` is true only when all submitted strategies are confirmed. Adjustment details can be truncated: read the affected fields through `strategy_read` to learn what the core retained. Unknown or timeout does not mean that nothing happened. Check the saved state before repeating an edit.
+The preview shows changed fields. Use `full_lists` for the full contents of long lists. After applying, `operation_get` classifies submitted revisions as confirmed, adjusted, superseded or unknown. For a confirmed operation, `execution_confirmed` also requires `requested_state_observed` on every submitted strategy echo. The revision can therefore be confirmed while a requested field is still unverified. Read `confirmation_scope`. If only a retained receipt is available after a Station restart, reread the strategy before relying on its current values. After a timeout, check the saved state before retrying.
 
 Give every strategy on a core its own name. The kernel still stores two strategies under one name. `UseHookStrategy`, `ComboStart` and `ComboEnd` walk that core's strategy list and keep the last match, compared without regard to case. That match can be any strategy type, and the link follows its parameters. The Station refuses a new name collision on this path. `strategy_create`, and a `strategy_edit` that changes `StrategyName`, fail before anything is stored when another strategy on that core already has the same name after trimming surrounding spaces and ignoring case. The refusal names the other strategy's id. An edit that leaves the name unchanged still applies, including on a pair that already shares a name, so one of them can be renamed from here. The Moonbot window can still save such a pair. See [`StrategyName`](params/08-ui-system-and-migrations.md#1-strategy-identification-telegramudp-signals-and-trust-management).
 
@@ -94,7 +121,7 @@ After submission, use the outcome above for the Station you are connected to. A 
 
 ## Orders
 
-Read the core's orders and `market_read` for the exact market name. Separate an entry/exit target price from exchange-reported price, remaining quantity and fill state. A strategy or order UID has meaning only together with its core ID.
+Read the core's orders and `market_read` for the exact market name. Separate an entry/exit target price from exchange-reported price, remaining quantity and fill state. A strategy or order UID has meaning only together with its core ID. For a [Compact core](compact-mode.md), a missing market may be outside its loaded catalog. Verify the spelling and checked whitelists on that core.
 
 For `order_place`, `balance_amount` is an amount in the account's balance or settlement currency. It is not the base-asset quantity. For linear futures it is not margin and is not multiplied by leverage. On inverse contracts, use the market's settlement currency and contract size. Read the preview's currency, effective amount and quantity estimate.
 
@@ -102,7 +129,7 @@ A selected non-Manual strategy with a positive `OrderSize` can override the supp
 
 Leaving `strategy_id` absent requests no strategy on current kernels; older kernels may attach Manual. Check observed behavior when working with an older core. Setting leverage, enabling hedge mode, closing a position and switching Panic Sell are distinct actions with different effects.
 
-Order preview records the global emulator flag and the selected strategy's emulator flag; a change requires a new preview. The size and quantity estimates describe the initial order. A strategy can create several orders and scale their amounts through `OrdersCount`, `OrderSizeStep` and related grid settings. Do not present the initial size as total exposure or assume one command means one exchange order. For older cores with an implicit Manual fallback, use an explicit strategy when exact behavior is required.
+Order preview records the global emulator flag and the selected strategy's emulator flag; a change requires a new preview. The size and quantity estimates describe the initial order. A strategy can create several orders and scale their amounts through `OrdersCount`, `OrderSizeStep` and related grid settings. Do not present the initial size as total exposure or assume one command means one exchange order. With [OrderSizePercent](params/03-buy-and-modifiers.md#spot-short-size) on a spot short selling your own coins, the percentage covers the entire grid. For older cores with an implicit Manual fallback, use an explicit strategy when exact behavior is required.
 
 `order_cancel` and `order_move` recheck the order's identity, phase, relevant quantities and prices in the ActiveLib runtime before dispatch. An entry that filled while the request waited must not turn into an unintended cancellation of the exit. This local guard is not an exchange-side compare-and-swap.
 
@@ -147,6 +174,14 @@ Keep core-local timestamps separate from UTC reception time. Missing messages, r
 
 ## Reports
 
+<a id="saved-edits"></a>
+
+### When did a strategy change?
+
+`strategy_versions` shows what the Station and its terminals observed. `strategy_edit_history` reads edits saved on the core, including changes made while the Station was offline. Request the core and strategy ID with a UTC interval of up to 31 days, from `from_ms` inclusive to `to_ms` exclusive. An empty reply with a successful read means no edits were recorded for that interval. A missing reply leaves the history unknown.
+
+Compare the edit time with `open_utc_ms` and `open_precision_ms` from `reports_query`. With one-second precision you cannot order an edit and an entry within that same second. A historical ID alone may be ambiguous if a deleted ID was reused. Check the open position itself for its current stop.
+
 The report tools read the Station's replicated closed trades. Open positions stay in `core_state` with `section=positions`. Before treating an empty or partial answer as the whole history, read report-sync progress on `core_state` with `section=status`. If the station's report check did not finish, new trades are not written for that session and the station has no **Start a fresh replica** button. That empty answer is not the whole history. The desktop path is in [chapter 08](../concepts/08-testing-debugging-and-analytics.md#report-check-did-not-finish).
 
 `filter.from_ms` and `filter.to_ms` are required UTC milliseconds. The window includes the start and excludes the end, and it is applied at whole seconds, so adjacent windows do not share a trade. It can be at most 366 days. `date_field` selects close time or open time. An empty `filter.cores` means every core this client may read. Name cores as decimal strings. Emulator trades are left out unless `include_emulator` is true.
@@ -173,15 +208,15 @@ Save `next_cursor` and pass it as `after` on the next call. A reported gap requi
 
 MCP itself does not wake an absent AI chat. Continuous monitoring requires the AI application or another authorized runner to schedule calls, retain cursors, decide which changes matter and deliver notifications. A subscription or polling capability must be checked in that application rather than assumed from MCP support.
 
-## Connection and permissions
+## Managing an existing connection
 
 On a prepared VPS, the Terminal's MCP setup button installs a dedicated HTTPS listener and certificate renewal, restarts the Station, verifies the public endpoint and enables authorization requests. A public IP can receive a trusted short-lived certificate without buying a domain. TCP 443 must be reachable; provider firewalls or NAT may require a separate network change. An occupied HTTPS port is reported instead of replacing another web server. If MCP is already configured for a different address, setup stops: changing that address revokes clients and is a separate reconfiguration.
 
-Copy the Station's MCP URL into an AI application that supports this remote MCP connection with OAuth. The Station's setup page provides client-specific instructions. The authorization page displays a code; enter it on the Terminal's Station AI-access page. Approve the code from the connection you initiated: a client name is a supplied label, not proof of the provider's identity.
+Approve the code from the connection you initiated. The name shown for an OAuth client is supplied by that client.
 
 Choose cores and permissions separately. Selecting a core grants read access to that core; **Strategies**, **Trading** and **Settings** add the corresponding write permissions. **Select all** adds read, not write access. The grant cannot exceed the permissions requested by the client, except for older grants that were stored without that request. Check the permissions shown for each core. A legacy shared permission list applies to every selected core.
 
-**Change permissions** on a connected client takes effect on the next call. No new code and no reconnection are required. Existing tokens read the updated grant. Clearing every core is not a revoke: the Station refuses an empty grant. Use **Revoke access**. If the page says the permissions changed elsewhere, close the form and open it again. Apply will not overwrite that newer choice. A disabled button states the reason under it: the code is missing, no core is selected, nothing changed, the form is stale, or the Station is still finishing the previous command.
+**Change permissions** updates the grant used by existing tokens. To remove access to every core, use **Revoke access**. If the page says the permissions changed elsewhere, close the form and open it again. Apply will not overwrite that newer choice. A disabled button states the reason under it: the code is missing, no core is selected, nothing changed, the form is stale, or the Station is still finishing the previous command.
 
 The **Change log** records applied changes: the client, the core, the subject and the values that changed. Reads are not entries; they show in the client's last contact time. A long edit can be shortened, and the log can say that further fields were omitted. A batch `strategy_edit` is recorded as one entry. It states how many strategies were sent, then each changed field once. When every one of them received the same new value, the entry shows that value. When the new values differ, the field says **values differ**. That is not an empty field. A strategy left out because it already held the values is not in the count. The page shows recent entries, not every past command. A Station restart marks an entry that was still in progress as outcome unknown: the command may already have reached the core. Do not repeat a trading action only because the log says unknown. This log is not the `events_read` cursor, which is cleared on restart ([Events](#events)).
 

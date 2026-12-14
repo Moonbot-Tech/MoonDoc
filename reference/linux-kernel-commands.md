@@ -57,6 +57,8 @@ sudo journalctl -u "$unit" --since '1 hour ago' --no-pager
 
 `ok: true` means the status request succeeded; it does **not** mean `state` is `ready`. For automation, inspect `state` as well as the command's exit code. `ready` is a startup result, not a guarantee that every market stream or strategy is healthy.
 
+The `api_key` field of `--status` identifies the selected exchange key even after a failed login. Redact it before sharing the output.
+
 `moonproto_enabled` reports the saved server setting; `moonproto_listening` reports the listener state. Read `moonproto_error` if it cannot start. A local listener does not prove that the VPS firewall or provider allows clients through. `emulator` tells you whether the kernel is in emulator mode.
 
 ## Start, stop, restart and boot settings
@@ -75,7 +77,7 @@ sudo journalctl -u "$unit" --since '1 hour ago' --no-pager
 
 Stopping or restarting interrupts trading on that kernel. While it is stopped, its strategies and stops cannot manage positions. A service stop is not a command to close every exchange position. Closing the SSH window leaves a running service running.
 
-There are no `mb --start`, `mb --stop` or `mb --restart` commands. Running `./MoonBot` without an option launches a kernel process; use `systemctl` to manage an installed service.
+`mb "$unit" --restart` asks a running service to restart on the installed build. Normal shutdown rules apply, including [entry cancellation](settings/01-startup-and-protection.md#autostartconfig2-cancel-buys-on-exit). Use the `systemctl` commands above to start a stopped service or stop a running one.
 
 For a VPS with limited RAM, see [Compact mode](compact-mode.md) for the mode switch, market limits and WatchDog restriction.
 
@@ -122,9 +124,26 @@ mb "$unit" --status
 
 If the command times out, inspect the journal and trading log before repeating it: the update may already be in progress.
 
+<a id="update-linux"></a>
+
+## When to update Linux on the VPS
+
+You may have spent hours waiting for a spike. Preparing a Linux update takes down entry orders, including your MoonShots, across the VPS. That is why you choose the time. This updates system packages and leaves the Moonbot build and distribution release unchanged.
+
+1. The core sends a Telegram reminder and the command when it finds critical updates. Check the status in the Moon Proto window.
+2. For **one VPS**, choose **Update Linux** on a connected core or send `BotName: Alpha UpdateLinux` in the control chat, replacing Alpha with your bot name. **An unqualified `UpdateLinux` addresses every connected VPS with updates available.** Multiple cores on one VPS run the job once.
+3. During preparation you can send `BotName: Alpha CancelLinuxUpdate`. A known exchange block on signing in again delays preparation before entries are removed. The cores then pause new entries and cancel resting entries. Cancelling preparation restores the previous Start state. It does not replace orders already cancelled.
+4. Resting exits remain on the exchange. The VPS may reboot. Local stops cannot act while the core is down. Check exchange login, positions and exits after it returns. If login failed, correct the cause and run `mb "$unit" --retry-login`.
+
+Preparation cancels entries regardless of the normal exit setting. An unfilled [manual hook](../concepts/03-spike-hunting-mechanics.md#manual-hook-restore) can return after an actual restart when cancellation on exit is off. Cancelling preparation or a failure before restart drops that instruction.
+
+### When the Station manages packages
+
+Check **Settings → Station → Overview → Linux on the server**. If the card says a Moonbot core manages packages, use the core’s procedure above. On an APT server without that service, the Station can install updates itself. By default at 04:00 server time, a pending update from a security repository triggers installation of all available updates and a reboot if required. Turn off night installation to choose the time yourself. The Station does not perform the trading cores’ entry cancellation procedure.
+
 ## Manage the core from MoonTerminal
 
-These instructions describe MoonTerminal **v0.69.2**.
+Use **Core status** to check what the core is doing. A connection to the service alone does not confirm that trading has resumed.
 
 In **Settings → Connections**, right-click a core with a literal, non-loopback IPv4 address. Hostnames and IPv6 addresses have no menu. If SSH access is not saved for that address, choose **Add server login…** first.
 
@@ -141,7 +160,7 @@ Changing the exchange stops strategies and then asks for the new exchange's API 
 
 **MoonProto address** saves the entered IPv4 address and UDP port in the core's settings and exported connection package, keeping the existing key. The listener uses that port on all IPv4 interfaces. This terminal keeps its existing host and updates only the port. If the page reports `MoonProto was configured, but its marker and firewall rule could not be updated`, the core has already saved the change: check the firewall before reconnecting or retrying.
 
-**Update core** opens the Core updates window. Opening it does not install a build.
+**Update core** opens **Core status → Updates**. Choose a release or a named test build there. Opening the page leaves the service running. **Restart core…** restarts the existing build.
 
 ## Outgoing IP
 

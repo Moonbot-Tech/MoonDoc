@@ -2,7 +2,7 @@
 
 > **Related sections:** [Market selection and filters](../../concepts/01-market-selection-and-filters.md) · [CustomEMA formulas](../../concepts/05-ema-geometry-and-formulas.md) · [Filter execution order](../filter-execution-order.md) · [Matrix by trade phase](../parameters-by-lifecycle.md) · [TSV index](index.tsv)
 
-This reference covers the 97 market-selection parameters of Moonbot (`FVersion=12`): coin lists, check switches, and the 6 filter subgroups (`Base`, `Time`, `Price`, `Ping`, `Volume`, `Delta`). `EMASwitch`, in the Base table and the common index, requires a core with support introduced in build 7.73 N1.
+This reference covers the 100 market-selection parameters of Moonbot (`FVersion=12`): coin lists, check switches, and the 6 filter subgroups (`Base`, `Time`, `Price`, `Ping`, `Volume`, `Delta`). `EMASwitch`, in the Base table and the common index, requires a core with support introduced in build 7.73 N1.
 
 ---
 
@@ -30,15 +30,17 @@ The `Ignore*` flags disable individual tabs or all 6 filter subgroups. Market ty
 
 | Parameter | Type · Default | Meaning, formula and key interactions |
 | :--- | :--- | :--- |
-| **`IgnoreFilters`** | `bool · NO` | Skips all 6 filter subgroups (`Base..Delta`) (including `CustomEMA` for all strategies except `SignalType = EMA`, where the detector itself checks the formula). **Does not disable:** coin lists, `Session`, `Triggers`, `OnlyNewListing`, `DontTradeListing`, `LeveragedTokens`, `ListedType`, `PreventWorkingUntil`, `SellByCustomEMA`, and the Quantitative rules. |
+| **`IgnoreFilters`** | `bool · NO` | Skips all 6 filter subgroups (`Base..Delta`) (including `CustomEMA` for all strategies except `SignalType = EMA`, where the detector itself checks the formula). **Does not disable:** coin lists, `Session`, `Triggers`, `OnlyNewListing`, `DontTradeListing`, `LeveragedTokens`, `ListedType`, `PreventWorkingUntil`, `SellByCustomEMA`, and the Quantitative rules. `MinPriceGap` and `MaxPriceGap` still apply. |
 | **`IgnoreBase`** | `bool · NO` | Disables the `Base` filter subgroup entirely. |
 | **`IgnoreTime`** | `bool · NO` | Disables the `Time` filter subgroup entirely. |
 | **`IgnorePrice`** | `bool · NO` | Disables the `Price` filter subgroup entirely. |
 | **`IgnorePing`** | `bool · NO` | Disables the `Ping` filter subgroup entirely. |
 | **`IgnoreVolume`** | `bool · NO` | Disables the `Volume` filter subgroup entirely. |
 | **`IgnoreDelta`** | `bool · NO` | Disables the `Delta` filter subgroup entirely. |
-| **`CheckAfterBuy`** | `bool · NO` | Continuously rechecks the filters while the `Buy` order is in place and cancels it when a value goes out of bounds (tolerance: deltas `±DeltaSwitch`, ping `+10%`; on `MoonShot`, `CustomEMA` uses `EMASwitch`). Always enabled in `MoonShot`. |
-| **`DontCheckBeforeBuy`** | `bool · NO` | Disables the filter recheck immediately before the `Buy` order is sent (leaving only the check on the detect). |
+| **`CheckAfterBuy`** | `bool · NO` | Continuously rechecks the filters while the `Buy` order is in place and cancels it when a value goes out of bounds (tolerance: deltas `±DeltaSwitch`, ping `+10%`; on `MoonShot`, `CustomEMA` uses `EMASwitch`). Always enabled in `MoonShot`. `MinPriceGap` and `MaxPriceGap` still apply. |
+| **`DontCheckBeforeBuy`** | `bool · NO` | Skips the ordinary filter recheck before placing an entry. `MinPriceGap` and `MaxPriceGap` still apply. |
+| **`MinPriceGap`** | `double · 9` | Minimum room for a long entry above the exchange price floor, as a percentage of the market price. Zero disables this side. See the [example](#exchange-price-bounds). |
+| **`MaxPriceGap`** | `double · 9` | Minimum room for a short entry below the exchange price ceiling, in percent. Zero disables this side. Both gaps apply until the side is known. |
 | **`NextDetectPenalty`** | `int · 30` | Strategy pause before a repeat detect of the same coin: `1 + NextDetectPenalty` s (`0` — off). For `Telegram`, `Combo`, `EMA`, `Spread`, `ChartWall`, `MoonHook`, and `Activity` it is disabled by `IgnoreFilters = YES`; for `Watcher` the pause is checked inside the detect itself and cannot be disabled. |
 | **`GlobalDetectPenalty`** | `int · 0` | Shared per-coin pause (s) for strategies with `GlobalDetectPenalty > 0` after any detect. An active `ChartWall` continuously extends this pause on every order book tick. |
 | **`PreventWorkingUntil`** | `int64 · 0` | Unix timestamp of the strategy pause (the `sgStop` command). Checked before `IgnoreFilters`. |
@@ -60,6 +62,16 @@ The `Ignore*` flags disable individual tabs or all 6 filter subgroups. Market ty
 | **`MultiTokens`** | `bool · NO` | Buy all tickers from one signal (recommended for `MoonNews`; otherwise only the first coin is taken). |
 
 ---
+
+<a id="exchange-price-bounds"></a>
+
+### How much room is left before the exchange price limit?
+
+You want to open a short at 100. The market is at 90 and the exchange accepts prices only up to 95. Moving the order to 95 would put it much closer to the market than you intended. With the default `MaxPriceGap=9`, the strategy skips this entry. The room to the ceiling is only (95 − 90) / 90 × 100 ≈ 5.56%.
+
+For a short, the bot uses the highest available bid, ask, last trade or short-term average. For a long it uses the lowest. A gap exactly equal to the threshold passes. Until a signal determines the side, both limits apply.
+
+The bot checks again before placing the entry and while it rests, even with `CheckAfterBuy=NO`. If the gap falls below the threshold, the bot requests cancellation. A manual hook uses the thresholds of its selected MoonHook strategy. Ordinary manual limits, orders without a strategy, `NewListing` with `SellFromAsset` and exits are exempt from this filter. The exchange's own price limits still apply.
 
 ## 3. Time, pause, and funding filters (Filters / Time)
 
@@ -104,7 +116,8 @@ Protect against entries during network lag and chart delay. Disabled by `IgnoreF
 | :--- | :--- | :--- |
 | **`MaxPing`** | `int · 0` | Upper ping limit in ms (`0` — off). **Trap:** checked **only when `MaxLatency > 0`**. While an order is held (`CheckAfterBuy`) it is widened by `+10%`. |
 | **`MinPing`** | `int · 0` | Lower ping limit in ms (`0` — off; works independently of `MaxLatency`; while an order is held it is reduced by `-10%`). |
-| **`MaxLatency`** | `int · 0` | Max. latency of the trade/order stream in ms (`0` — off). When exceeded, it sets a 7-second strategy-level pause and enables the `MaxPing` check. |
+| **`MaxLatency`** | `int · 0` | Delay limit in ms for trades and updates on your own orders. With `MaxTradesAge=0`, the age of the latest trade also counts. A breach pauses the strategy for 7 s. A positive setting enables the configured `MaxPing` check. |
+| **`MaxTradesAge`** | `int · 0` | Maximum age in ms of the most recent trade across the main feed, including delivery time. Requires a synchronized clock and works even with `MaxLatency=0`. A breach pauses the strategy for 7 s. A positive value separates silence from `MaxLatency`. Zero keeps the combined check. |
 | **`BinancePriceBug`** | `double · 0` | Threshold of the **exchange-wide** price lag in `%` (the largest lag among liquid pairs). When exceeded, **the whole strategy** — on all coins — is paused (90 s, longer on repeated peaks, up to 600 s). This is a kill switch for an exchange malfunction, not a coin filter. |
 | **`BinancePriceBugMin`** | `double · 0` | Lower threshold of the price lag of a **specific coin** in `%` (`0` — off): take into work only coins whose lag is currently above the threshold — a spike radar. **Do not combine with `BinancePriceBug` in one strategy:** every `Min` rejection on a quiet coin arms the same strategy pause as `BinancePriceBug`, and a strategy with both thresholds hardly trades. |
 

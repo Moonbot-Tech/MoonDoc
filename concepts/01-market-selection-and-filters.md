@@ -93,11 +93,13 @@ The three-hour and daily delta filters also take the hourly delta into account: 
 
 Besides the fixed deltas, one line can impose `FilterMin` / `FilterMax` boundaries on any indicator from the sorting list: volumes over different windows, deltas, `Pump` / `Dump`, funding, mark price deviation. This is the tool for conditions that have no dedicated parameter — for example, to select only coins with an extreme funding rate or, conversely, to exclude them.
 
-### The noise of single trades
+<a id="the-noise-of-single-trades"></a>
 
-On crypto exchanges, single small prints at the edge of a sparse order book slip through regularly. If the hourly delta were computed on every such tick, one ten-dollar trade would stretch the delta for the whole hour and throw off the aim of every strategy on the coin.
+### When the first spike matters
 
-That is why, by default, the longer deltas are built on the smoothed price rather than on raw ticks: a single spike with no series of trades behind it does not enter the delta, while a real spike made of many trades shifts the smoothed line and is counted honestly. If a strategy is designed to collect single-tick spikes, the behavior is switched with the **Settings → Main → “Deltas include raw trades”** checkbox — then all trades in the feed enter the delta extremes. Old extremes are not cut off with a step at the window boundary but leave the calculation gradually: a protective filter releases the coin when it has really calmed down, not exactly by the clock.
+You wait for a first spike on a quiet coin so you can place a MoonShot for the next one. The price briefly jumps from 100 to 110 and returns. By default, the one-minute and five-minute deltas use an averaged price. A single trade at 110 can barely move that average, leaving the range below a 10% entry threshold.
+
+Enable **Settings → Main → Deltas include raw trades** to include individual trade extremes in those short windows. Consider an order already in the book as well. If its distance increases with the one-minute delta, the first spike can move it so far away that a second spike of the same size misses it.
 
 ### Hysteresis while an order is held: `DeltaSwitch`
 
@@ -166,7 +168,9 @@ Both parameters work as a pair and only on futures; there is no funding on spot,
 
 Under peak load an exchange may execute orders on time but delay the public trade stream by hundreds of milliseconds and seconds. Trading on a chart that lags the market by a second means placing orders blind.
 
-`MaxLatency` (the `Filters → Ping` tab) watches the actual lag of the stream — the difference between the trade time on the exchange and the time the terminal received it. When the threshold is exceeded, the strategy stops entries and takes a short protective pause until the stream catches up with the market. `MaxPing` limits the network ping to the exchange but works only with a non-zero `MaxLatency`; `MinPing`, conversely, forbids working when the ping is *too good* — for strategies designed for slow conditions — and does not depend on `MaxLatency`.
+**Is the feed quiet or is data late?** Set `MaxLatency=1000` and `MaxTradesAge=30000` under `Filters → Ping`. A trade arrives on time. Twenty seconds of silence still pass both checks. When the latest trade on the main feed is over 30 seconds old, `MaxTradesAge` blocks entry. If a trade or an update on your own order arrives 1.5 seconds late, `MaxLatency` blocks entry. Either breach pauses the strategy for 7 seconds.
+
+With `MaxTradesAge=0`, the age of the latest trade counts toward `MaxLatency`, so 20 quiet seconds exceed that one-second limit. The age check uses a synchronized clock and the whole main feed across markets. It can run even with `MaxLatency=0`. `MaxPing` requires a positive `MaxLatency`. `MinPing` works independently.
 
 The divergence between the smoothed price line and the actual trades — the “price lag” — is measured by the terminal in percent. On the chart it looks like an unnatural jagged pattern: trades jump around the line they are supposed to follow. This is how an exchange gateway failure shows up (the phenomenon is characteristic of Binance; on other exchanges the same quantity is the deviation of trades from the order book quotes). Two parameters look at the lag from different sides. `BinancePriceBug` is protection: it relies on an exchange-wide anomaly indicator collected over several markets, and when it is exceeded it pauses **the whole strategy**, not one coin; the pause is extended if the failures repeat. `BinancePriceBugMin` is selection: it checks the lag of a specific coin and takes into work **only** those where it is greater than the set value — what is a sign of failure for protection is a radar for the spike hunter. These are two different indicators, not the boundaries of one, and they are not set together: every coin that fails `BinancePriceBugMin` triggers the same strategy pause as `BinancePriceBug` — a strategy with both thresholds barely trades.
 

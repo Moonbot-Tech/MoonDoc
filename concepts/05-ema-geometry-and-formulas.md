@@ -102,6 +102,8 @@ The windows are fixed: `0`, `5s`, `15s`, `30s`, `1m`, `3m`, `5m`, `15m`, `30m`, 
 
 ## 7. Price on other exchanges: `Arb(Exchange)`
 
+> **Before 26 December 2026 at 00:00 UTC**, update the Moonbot instance that connects to the arbitrage server to the current release. Support for the previous feed protocol is scheduled to end then. If your core relays prices to a client, update the core. Updating just the client will leave the old connection in place.
+
 On a spike, news or an Asian pump, the price on one venue runs ahead of the others. `Arb(Exchange)` compares the coin's price on an external exchange with the price on yours:
 
 $$\text{Arb}(\text{Exchange}) = \left(\frac{P_{\text{external}}}{P_{\text{yours}}} - 1\right) \times 100\%$$

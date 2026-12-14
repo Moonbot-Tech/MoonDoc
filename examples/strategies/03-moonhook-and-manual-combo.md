@@ -23,7 +23,7 @@ The template has three strategies for two modes of operation:
 1. Paste the whole block: the slave comes before `Manual` in it, so the terminal finds it right away on paste. Do not tick the slave's checkbox; the terminal clears it itself.
 2. Enable **Menu → Manual Trading → Use Manual Strategy** and select `03_Manual_RukaHook_Driver` by name above the chart.
 3. Click in the order book at the desired depth: an order with a green corridor band appears.
-4. The manual hook's lifetime is the slave's `AutoCancelBuy = 30`: an order not filled within 30 seconds is cancelled (`0` — until filled or cancelled manually).
+4. The manual hook's lifetime is the slave's `AutoCancelBuy = 30`: an order not filled within 30 seconds is cancelled (`0` — until filled or cancelled manually). Closing the client leaves the hook on the core. Restarting the core itself follows the [hook recovery rules](../../concepts/03-spike-hunting-mechanics.md#manual-hook-restore).
 
 ---
 
