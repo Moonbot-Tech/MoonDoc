@@ -93,9 +93,19 @@ Grid timers: `CancelBuyStep` adds seconds to `AutoCancelBuy` for each next leg, 
 
 ### Merging into one take-profit: `JoinSellKey`
 
-Filled grid legs, repeat entries and trades of several strategies on one coin can share one take-profit and exit management. The `JoinSellKey` key (zero — off) joins real trades of one coin and direction with the same key; the parameters of the common take-profit and stops are taken from the managing strategy — the topmost running one with this key, or, if none is running, the first ticked one. The direction is not taken into account when choosing the managing strategy, so long and short strategies are given **different** keys — otherwise a long position will get the settings of a short strategy. The price of the common take-profit with `JoinPriceFixed = NO` is the average current percentage of the merged take-profits from the new average entry price (the money target is not preserved); with `YES` it is the managing strategy's `SellPrice` (for `MoonHook` and `MoonStrike` — the common path). Details are in the [reference](../reference/params/04-multiorders-and-scales.md).
+Filled grid legs, repeat entries and trades of several strategies on one coin can share one take-profit and exit management. For real trades, `JoinSellKey` groups eligible exits on the same coin and side with the same nonzero key. An order with [click immunity](#click-immunity) stays separate. The topmost running strategy with that key supplies the common take-profit and stop settings. If none is running, the first checked strategy with the key supplies them. The choice of managing strategy ignores direction. Give long and short strategies **different keys** so a long position cannot inherit a short strategy’s settings.
+
+With `JoinPriceFixed = NO`, the bot applies the arithmetic mean of the current take-profit percentages to the new average entry price. The resulting price can be adjusted to the market. With `YES`, a positive calculated `SellPrice` from the managing strategy overrides that calculation, except for `MoonHook` and `MoonStrike`. The monetary target can change. See the [multi-order reference](../reference/params/04-multiorders-and-scales.md).
 
 A merged take-profit is a **new order**: the `PriceDown`, `SellLevel`, `StopLossDelay` timers and the stop switching timers, the trailing peak are counted anew; an already triggered second stop is lost. Hence the frequent bewilderment "after adding to the position the take-profit stands high again and the lowering has started from zero". `StopLossFixed=YES` lets a merged exit keep a fixed stop price. When splitting a position, the bot looks for the first eligible fixed stop on the position’s side. If a long becomes a short while the exits are being cancelled, the pieces do not inherit the long stop.
+
+<a id="click-immunity"></a>
+
+### Keep one exit separate
+
+Suppose two trades share `JoinSellKey = 20`, but you want the second to keep its own take-profit and stop. While the second entry is still resting, right-click its line in MoonTerminal and select **Immunity → This order**. The order is skipped by both `JoinSellKey` and **Join all sells**.
+
+Immunity also protects the order from a click that moves the coin’s orders together. You can still drag its own line, shift orders by ±%, or let the strategy move it. **All orders of the coin** marks resting entries and placed exits on both sides. A pending entry that has yet to reach the exchange is outside that selection.
 
 ### Splitting a position
 
@@ -155,6 +165,12 @@ The second (`UseSecondStop`) and third (`UseStopLoss3`) stops are a **move of th
 Trailing is **enabled by default** (`UseTrailing = YES`, `TrailingPercent = -3`, `UseTakeProfit = YES`, `TakeProfit = 1`) — a strategy in which it has not been touched trades with it. The terminal tracks the price peak by the midpoint between the bid and the ask (`TrailingEMA` smooths the peak so that a single upward spike does not pull the line up into an empty order book) and keeps the line `TrailingPercent` below the peak; a pullback below the line starts Panic Sell. `TrailingSpread` is not the chase step but the spread of the closing order on triggering. The line appears after `StopLossDelay`, and until the price has gone into the plus, trailing with `UseTakeProfit` stays silent.
 
 `UseTakeProfit = YES` turns trailing into protection of what has already been earned: it switches on only when both the price and the pullback line itself are above the `TakeProfit` level. Hence the geometry of the threshold: with an entry at `100`, `TakeProfit = 0.8` and `TrailingPercent = -0.65` the peak must reach $100.8 / 0.9935 \approx 101.46$ — not a simple sum of `1.45%`. The chase floor on triggering is the `TakeProfit` level minus `StopLossSpread`, not `TakeProfit` itself: with the defaults `1` and `1` this is roughly the entry price. If a pullback has broken both the line and `TakeProfit` in one move, trailing will no longer switch on — the position is then guarded by the ordinary stop. The main window's general slider "Add … to trailing per each % of price" changes trailing for strategy orders too. Narrow trailing on second-scale spikes with an instant return knocks the trade out on noise — its place is on smooth trending moves.
+
+### Dragging a stop in MoonTerminal
+
+Your chart still shows a take-profit at 105. The core has already moved it to 106. You drag the stop from 100 to 101. On an open position with a 7.75 or 7.76 core, MoonTerminal v0.71.2 and later send just the stop. The take-profit stays at 106. Check the stop line for confirmation. If the result is uncertain, check the core before dragging again. The terminal does not repeat the command.
+
+Dragging the take-profit or trailing line sends the whole set of levels shown on screen. So does moving a stop before entry, or on a core without separate stop confirmation. In that case the old 105 can overwrite 106. Separate confirmation is supported on builds newer than 7.73 and on 7.73 tests from N11.
 
 ### A stop by the trade feed: `BV/SV Stop`
 

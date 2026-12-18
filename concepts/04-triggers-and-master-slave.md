@@ -33,7 +33,7 @@ flowchart LR
 
 ---
 
-In a MoonTerminal build from tag `v0.71.0`, open **Strategies → Triggers** to see which strategies set a key, wait for it or use it to block entry. The map shows configured relationships. It does not tell you whether a key is currently active on a particular coin.
+In MoonTerminal open **Strategies → Triggers** to see which strategies set a key, wait for it or use it to block entry. In v0.71.3 only start links determine the columns. Blacklist and sell links are still drawn. Read the link itself to see what it does. The map shows configuration. To find out whether a key is active on a particular coin, check the running core.
 
 ## 2. The trigger key: when it is lit and how long it lives
 
