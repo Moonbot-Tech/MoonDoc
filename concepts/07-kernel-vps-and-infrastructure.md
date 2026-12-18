@@ -3,6 +3,8 @@
 > **Official Moonbot documentation:** [Moon Kernel](https://moonbot.pro/documentation/menu-button/moon-kernel) | [Recommendations for Terminal Setup for Autotrading on Servers](https://moonbot.pro/documentation/strategy-usage/recommendations-for-terminal-setup-for-autotrading) | [Moonbot for Linux](https://moonbot.pro/moonbot-pro/download/linux) | [Hang Control](https://moonbot.pro/documentation/settings-advanced-tab/hang-control) | [Connecting to the Hyperliquid exchange](https://moonbot.pro/documentation/settings-login-tab/connecting-to-the-hyperliquid-exchange)  
 > **Related sections:** [01. Coin selection and filters](01-market-selection-and-filters.md) | [06. Orders, take-profits and stops](06-orders-exits-and-stops-cascade.md) | [08. Testing and debugging](08-testing-debugging-and-analytics.md) | [Reference: exchange error codes and log entries](../reference/exchange-errors-and-logs.md) | [Reference: the MoonCMD protocol](../reference/mooncmd-udp-protocol.md)
 
+**Windows** · [Run the core as a Windows service](../reference/windows-service.md)
+
 **Linux:** [Download and installation](../reference/linux-installation.md) · [SSH commands for monitoring and managing the kernel](../reference/linux-kernel-commands.md).
 
 ---
@@ -11,7 +13,7 @@
 
 Scalping a spike is a race for a second: the limit order must get into the order book before the available liquidity is consumed, and the stop must fire before the price has gone further. A home computer loses this race not on CPU but on distance: the signal to the exchange's matching engine and back travels through the provider, and every order carries this delay twice. Add the home network and electricity — with an open leveraged position, a connection loss means a trade left unattended.
 
-That is why round-the-clock autotrading in Moonbot is built on two machines: the **kernel** on a server next to the exchange trades, the **client** at your home displays and controls. The terminal itself is a Windows program; on the server an ordinary VPS is enough (the site recommends at least two cores and two gigabytes of memory for a VDS), switched into the economical **VDS optimized mode** (`Menu → System settings`, restart required). The rule is simple: one Moonbot — one VPS.
+For round-the-clock trading, the **kernel** can run on a VPS near the exchange while the **client** at home displays charts and sends commands. You can also run both on one computer. Closing the client leaves the kernel running, but a power or network failure on that computer then affects both.
 
 ```mermaid
 flowchart LR
@@ -25,11 +27,11 @@ In a client connected to the kernel, latency is shown as two numbers — for exa
 
 ### Kernel and client: who does what
 
-The kernel (the **Kernel (VPS)** checkbox in the `Moon Proto` window, opened via `Menu → Moon Kernel`) holds the connection to the exchange, receives trades and order books, evaluates filters and detects signals for **running strategies** — regardless of `AutoBuy` — places and re-places orders, manages positions by take-profit, stop and trailing, stores sessions and triggers. The client (the **Terminal** checkbox) draws charts and order books, takes your clicks and strategy edits and passes them to the kernel. The client's access to the kernel is protected by a key. On the kernel, if there is no key yet, press **New Key** before you change the port or the **Kernel (VPS)** tick; then **Apply**, **Copy Key**, and paste that key on the client. **New Key** reloads the Moon Proto window from the last applied settings and drops a port or tick that has not been applied. The full order is in [connect by key](../reference/linux-installation.md#connect-by-key). Commands and private data go over UDP encrypted; only public reference data — the market list and candles — is transmitted in the open. The functionality is available in PRO and in Free with the MoonBonus module.
+The kernel holds the connection to the exchange, receives trades and order books, evaluates filters and detects signals for **running strategies** — regardless of `AutoBuy` — places and re-places orders, manages positions by take-profit, stop and trailing, stores sessions and triggers. The client draws charts and order books, takes your clicks and strategy edits and passes them to the kernel. The client's access to the kernel is protected by a key. In desktop Moonbot, open **Menu → Moon Kernel**. On the trading machine press **New Key** first if there is no key yet. This reloads the last applied settings. Then select **Kernel (VPS)**, set the port, press **Apply** and **Copy Key**. On the client select **Terminal** and paste the key. See [connect by key](../reference/linux-installation.md#connect-by-key). Commands and private data go over UDP encrypted; only public reference data — the market list and candles — is transmitted in the open. The functionality is available in PRO and in Free with the MoonBonus module.
 
 What follows from this for the trader:
 
-- **Close the laptop.** The core still trades and monitors stops. If a trade opened and closed while your Moonbot client was disconnected, look in the core’s report. In Full Proxy the client can catch up on funding and liquidation records when their respective save options are on.
+- **Close the client.** A core running on a separate server keeps trading and monitoring stops even if the laptop goes to sleep. A [local Windows service](../reference/windows-service.md) needs its host to stay awake. If a trade opened and closed while your Moonbot client was disconnected, look in the core’s report. In Full Proxy the client can catch up on funding and liquidation records when their respective save options are on.
 - **Checked and running.** You can uncheck a running strategy before applying the new selection. Look at the set the core reports as running. In [MoonTerminal](https://moonterminal.pro/) a dash in the core’s count means that the list has not arrived. Turning off `AutoBuy` leaves signal detection on.
 - **Restarting the core.** On startup the MoonProto server enables monitoring, detection and automatic startup of checked strategies. Stop leaves the selection intact. Uncheck a strategy and save that selection on the core if you want it to stay off. [Startup settings](../reference/settings/01-startup-and-protection.md#autostartconfig-remember-state).
 - **Which instance updates?** A core-only update leaves other clients on their existing versions. After a group update check each instance’s version when it reconnects.
@@ -68,7 +70,7 @@ In a calm sideways market the server is almost idle. But when Bitcoin breaks int
 
 ### What the product recommends for the server
 
-From the page on setting up the terminal for autotrading on servers: enable **VDS optimized mode** — less memory and CPU goes to storing and drawing charts, more is left for the algorithms; set a **fixed page file of 4096 MB** (the `Set PageFile` button there); set up Windows auto-logon and Moonbot autostart at boot, so that after a server reboot the bot comes up by itself; **disable Windows Update and Windows Defender** — otherwise the system will close the terminal in the middle of an update, and the orders will remain on the exchange without control; disable the daylight saving time switch or set the UTC time zone.
+The **Windows service** starts at boot without an interactive sign-in. Headless cores use VDS mode automatically. In the desktop application you can enable **VDS optimized mode** under **Menu → System settings** and restart Moonbot to reduce chart history and rendering work. The desktop setup guide also recommends a fixed 4096 MB page file. Plan server maintenance around your open orders and check the core after every reboot.
 
 ### The Problems window: the first place to look
 
@@ -168,7 +170,7 @@ On Hyperliquid futures, selecting a deployer changes the market for every termin
 
 | Task | Rule |
 | :--- | :--- |
-| **Server** | One Moonbot — one VPS and one IP; close to the exchange, with a guaranteed CPU; VDS optimized mode, a fixed page file, auto-logon and autostart; Defender, Windows updates and the daylight saving switch disabled; no "memory cleaners". Watch the Problems window |
+| **Server** | Choose a host near the exchange with adequate CPU under load. For unattended Windows startup use the [Windows service](../reference/windows-service.md). Check exchange login and running strategies after a reboot. |
 | **Kernel and client** | The kernel trades and runs the active strategies, the client displays; `Full Proxy` on the client; the same key and port, the kernel port does not coincide with the bot's other UDP ports; `V2` masking on both sides when blocked |
 | **Linux** | Windowed terminal — the Wine container (pinned version, do not update); server trading — the [native kernel](../reference/linux-installation.md) with a Moonbot or MoonTerminal client |
 | **Control bot** | A separate server at another hoster, PRO; the `O` / `P` / `IP` monitoring options are configured separately; `SafeGuard` sells any position without a closing order near the market; the position mode matches the working bots; "Ignore the order replacing errors" on all; emulation off |

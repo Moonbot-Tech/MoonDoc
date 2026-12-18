@@ -49,6 +49,7 @@ The terminal connects directly via API to **Binance, Bybit, OKX, Gate.io, Bitget
 | **Study ready-made strategy configurations** | Open the [Strategy examples (`examples/strategies/`)](#part-2-ready-made-strategy-templates-examplesstrategies) library with configurations for manual, semi-automatic and automatic trading |
 | **Use the parameter reference or connect an AI** | Use the [Technical reference (`reference/`)](#part-3-technical-reference-of-parameters-and-protocols-reference) and the ready-made context for configuring strategies with AI assistants |
 | **Configure the kernel or build settings controls with MoonProto** | Open the [settings reference](reference/settings/README.md) for trading effects, units, dependencies and the correct API for each setting |
+| **Run Moonbot as a Windows service** | [Windows core guide](reference/windows-service.md) · Install, connect and check which orders remain when the service stops |
 | **Install a Linux kernel on a VPS** | [Download and installation guide](reference/linux-installation.md): Windows wizard, MoonTerminal and manual SSH setup |
 
 ---
@@ -150,6 +151,7 @@ A collection of working configurations in the standard Moonbot import format (`#
 
 | Reference section | Contents |
 | :--- | :--- |
+| [**Windows service**](reference/windows-service.md) | Signed Windows core package, MoonTerminal setup, automatic startup, service controls and updates |
 | [**Install the Linux kernel**](reference/linux-installation.md) | Full release download, VPS requirements, installation wizards, manual setup and connection checks |
 | [**Linux kernel commands**](reference/linux-kernel-commands.md) | Monitor a trading VPS, read logs, start/stop the service, configure MoonProto, choose an outgoing IP, restart or update a core and run Linux maintenance for the VPS |
 | [**Kernel settings and MoonProto integration**](reference/settings/README.md) | Order sizing, leverage, loss stops, charts and service settings: meanings, units, dependencies and editing APIs; [540-field index](reference/settings/index.tsv) |

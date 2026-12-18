@@ -74,6 +74,7 @@ A strategy block starts with the lines `##Begin_Strategy`, `Active=0` (or `Activ
 
 ## Diagnostics, protocols and the official website
 
+- [Run Moonbot as a Windows service](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/windows-service.md) — Windows core package, MoonTerminal wizard availability, connection by key, service lifecycle, open orders and updates.
 - [Install the Moonbot kernel on a Linux VPS](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/linux-installation.md): full release download, Windows and MoonTerminal wizards, manual SSH setup and connection checks.
 - [Linux kernel commands: monitoring and service management](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/linux-kernel-commands.md): `mb --status`, logs, systemctl, MoonProto setup, a core's outgoing IP, core restarts, build updates and VPS-wide Linux maintenance.
 - [Compact mode (Extreme RAM savings)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/compact-mode.md): whitelists, adding markets without a restart, market data, WatchDog restrictions and MoonTerminal integration.
