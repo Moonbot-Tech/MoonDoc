@@ -41,7 +41,7 @@ The selected exchange, API keys, strategies and emulator mode transfer with the 
 
 ## Use MoonTerminal
 
-In **MoonTerminal**, open **Settings → Cores → Connect a core…**. The same wizard opens when there are no connected cores.
+In **MoonTerminal**, open **Settings → Cores → Connect a core…**. The same wizard opens when there are no connected cores. In v0.71.3 the starting options include the following.
 
 - **Connect to a Moonbot core** connects to an existing installation without downloading a package. Follow [Connect by key](#connect-by-key).
 - **Connect a running Linux core** uses SSH to find an existing running service and read its connection key. If you already saved the connection but disabled it, enable the core and its group under Connections.
@@ -66,6 +66,12 @@ The terminal then waits up to a minute.
 
 **Remove the core** deletes a connection this attempt added. A key that was already in Settings stays there.
 
+### On this computer or on a server?
+
+The **Core on this computer** option was added after v0.71.3. It installs a service on the machine running the wizard. For Windows, see the [Windows service guide](windows-service.md). On a Linux desktop, the local installer needs x86-64, glibc 2.38 or newer, systemd and `pkexec`. It asks for administrator approval. Leave **Demo mode** checked to try the emulator. If the Linux card says the installation will have no exchange, use **New core on a Linux server** for your own keys.
+
+Closing MoonTerminal leaves the local service running. Use **Stop…** on the core card if you intend to stop trading. On Linux, reopening MoonTerminal can start the service again when its row and group are enabled. On Windows, start a stopped service explicitly or let automatic startup run at the next boot.
+
 ### A new core, and a core moved to Linux
 
 On **New core** without **Demo mode**, the installer does not enable MoonProto before the exchange is chosen. It installs the core, waits until initialization has finished, and lists exchanges. After you pick an exchange it enables MoonProto for that exchange and stores the connection package that exchange returns. Choosing another exchange later replaces the stored package. MoonBot keeps MoonProto settings per exchange, so an exchange that was configured before keeps its own key; the wizard does not copy the previous exchange's key across. While the core is still initializing it refuses the exchange switch, the API keys and MoonProto setup (`Core is busy`). An accepted switch is not a finished one: the wizard waits until the core reports that exchange and is no longer initializing, then sends the API keys and waits for login.
@@ -75,6 +81,8 @@ If this terminal cannot save the core's row, login on the server can still finis
 **Demo mode** is a tick on the **New core on a Linux server** card. The core installs from that same release and starts on Moonbot's demo settings: Moonbot's demo account on Binance, trading in the emulator, so no trade goes to the exchange. The wizard skips the exchange and API key step and turns MoonProto on for the exchange those settings already use. The done screen shows **Demo mode** and leaves the core in the emulator. Ticking **Demo mode** also selects that card. After the install has started, the tick stays as it was. Only a new core offers it.
 
 To trade on your own account after the wizard finishes, open **Exchange API keys** from the core menu in [Manage the core from MoonTerminal](linux-kernel-commands.md#manage-the-core-from-moonterminal). If the demo login stops before that, **Connect my own keys** opens the exchange and key form in the wizard. **Check again** retries the demo login. The demo account's keys cannot be corrected on that screen.
+
+**Restoring a server from a settings ZIP.** In builds that offer **From a Moonbot settings archive…** on the **New core on a Linux server** card, select the ZIP saved by **Menu → VPS setup → Get settings**. The new core uses the archive's exchange, keys, strategies and emulator setting. The archive contains credentials. Keep it private. It does not restore the report database or recorded charts. This is a fresh installation, so arrange the handover before login to avoid two bots trading the same account.
 
 **Turn off password login** is selected by default for **New core** and **Move a core**. After installation, the wizard disables password and keyboard-interactive SSH login only after verifying key access. Clear the checkbox if you still need password login.
 

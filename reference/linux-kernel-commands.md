@@ -130,7 +130,7 @@ If the command times out, inspect the journal and trading log before repeating i
 
 You may have spent hours waiting for a spike. Preparing a Linux update takes down entry orders, including your MoonShots, across the VPS. That is why you choose the time. This updates system packages and leaves the Moonbot build and distribution release unchanged.
 
-1. The core sends a Telegram reminder and the command when it finds critical updates. Check the status in the Moon Proto window.
+1. When a completed check finds critical updates, the English Telegram reminder reads `Critical Linux updates available.` followed by `Command: UpdateLinux`. Open the Moon Proto window for the count and any error from the last check.
 2. For **one VPS**, choose **Update Linux** on a connected core or send `BotName: Alpha UpdateLinux` in the control chat, replacing Alpha with your bot name. **An unqualified `UpdateLinux` addresses every connected VPS with updates available.** Multiple cores on one VPS run the job once.
 3. During preparation you can send `BotName: Alpha CancelLinuxUpdate`. A known exchange block on signing in again delays preparation before entries are removed. The cores then pause new entries and cancel resting entries. Cancelling preparation restores the previous Start state. It does not replace orders already cancelled.
 4. Resting exits remain on the exchange. The VPS may reboot. Local stops cannot act while the core is down. Check exchange login, positions and exits after it returns. If login failed, correct the cause and run `mb "$unit" --retry-login`.
@@ -147,7 +147,9 @@ Use **Core status** to check what the core is doing. A connection to the service
 
 In **Settings → Connections**, right-click a core with a literal, non-loopback IPv4 address. Hostnames and IPv6 addresses have no menu. If SSH access is not saved for that address, choose **Add server login…** first.
 
-After MoonTerminal identifies the installation, **Core status**, **Show log**, **Retry exchange login** and service controls are available even for a core installed outside MoonTerminal. **Outgoing IP** is with those service controls. Changing the exchange, API keys or MoonProto address, showing the connection key and **Update core** require an installation managed by MoonTerminal.
+In MoonTerminal v0.71.3, after the terminal identifies the installation, **Core status**, **Show log**, **Retry exchange login** and service controls are available even for a core installed outside MoonTerminal. **Outgoing IP** is with those service controls. Changing the exchange, API keys or MoonProto address, showing the connection key and **Update core** require an installation managed by MoonTerminal.
+
+In builds with [support for other Linux installations](https://github.com/Moonbot-Tech/MoonTerminal/pull/1721), those extra controls are available when the terminal finds an executable `mb` in the core folder. Deleting the installation still requires a core installed by MoonTerminal.
 
 - **Core status** checks exchange login, the service and the MoonProto listener separately. `Ready` means exchange login completed.
 - **Show log** displays the tail of the trading log without changing its timestamps. If that file cannot be read, it falls back to the service journal in UTC.
@@ -156,11 +158,17 @@ After MoonTerminal identifies the installation, **Core status**, **Show log**, *
 
 **From server** downloads one whole day of the core's trading log. The Log tab's own file holds only the hours this MoonTerminal was connected, and **Show log** is a tail. MoonTerminal shows it on the Log tab of a single core, for the same literal non-loopback IPv4 address and the same saved server login as the menu above. It is absent from a combined log, and from a panel an Auto workspace keeps on Live. Without a login, the menu offers to add one. The list is the days the core still keeps, with their size. Choosing a day downloads that day's file, stores it beside the live copy and opens it at the end. A day the core does not have is reported, and nothing is stored. The service journal is not put in its place. A file larger than 512 MB is refused before transfer. **Earlier** and **Later** walk a file longer than the view, one screen at a time. A time typed as `hh:mm` or `hh:mm:ss`, then Enter, jumps to that moment as the rows display it. The Report's trade log reads a downloaded day as well, and a line both copies hold is shown once. The download uses that core's server session, so the other server commands for the core wait until it finishes.
 
-Changing the exchange stops strategies and then asks for the new exchange's API keys. Showing the connection key does not replace it.
+Changing the exchange stops strategies and then asks for the new exchange's API keys. Showing the connection key leaves it unchanged. To replace it, see [Change the connection key](#change-the-connection-key). The **API Key (HMAC)** field under **Login** in Expert mode shows the public exchange key in use. The empty replacement fields on **Exchange API keys** do not mean the core has lost its key.
 
 **MoonProto address** saves the entered IPv4 address and UDP port in the core's settings and exported connection package, keeping the existing key. The listener uses that port on all IPv4 interfaces. This terminal keeps its existing host and updates only the port. If the page reports `MoonProto was configured, but its marker and firewall rule could not be updated`, the core has already saved the change: check the firewall before reconnecting or retrying.
 
-**Update core** opens **Core status → Updates**. Choose a release or a named test build there. Opening the page leaves the service running. **Restart core…** restarts the existing build.
+**Update core** opens **Core status → Updates**. Choose a release or a named test build there. Opening the page leaves the service running. **Restart core…** restarts the existing build. **Check now** on the test build row asks connected cores that support test discovery to check availability. It does not install a test build.
+
+### Change the connection key
+
+In MoonTerminal v0.71.2 and later, use **Change key…** on the connected core’s card. This changes the MoonProto key for the selected exchange. Exchange API credentials and trading on the core stay in place. Other terminals and the Station need the replacement key. If offered, use **Send the key to the station** once this terminal reconnects.
+
+The terminal keeps both keys until a connection reaches Ready. If the core goes offline partway through, let the terminal reconnect before changing anything else. It will try both keys and report which one worked.
 
 ## Outgoing IP
 
@@ -192,7 +200,7 @@ A hand-written `NFTSet=` in the core's systemd unit is another binding. **Now** 
 | `The core command channel is unavailable` | Check `systemctl status`; start the intended instance if appropriate. The installed build must support local commands |
 | `Unknown command or wrong arguments` | Read `mb "$unit" --help` for the selected build; check spelling and argument count |
 | `Core is busy` / `Exchange initialization is busy` | Let initialization finish and check `--status` before changing settings again |
-| Service exited with code `78` | The service does not restart itself. Read the journal and today's `logs/LOG_YYYY-MM-DD.log`. `Cannot start MoonBot: data directory is locked or inaccessible` means another copy is using this folder, or `data/lock.dat` cannot be opened. Stop the other copy, or correct access to the data folder if no other copy is running. Do not delete `lock.dat` to clear it: the running process keeps its lock, and a new start can open a different file. `password-protected or invalid configuration` in the trading log means the configuration cannot be loaded: correct it and transfer it again. Starting the service again does not remove either cause |
+| Service exited with code `78` | The service does not restart itself. Read the journal and today's `logs/LOG_YYYY-MM-DD.log`. `Cannot start MoonBot: data directory is locked or inaccessible` means another copy is using this folder, or `data/lock.dat` cannot be opened. Stop the other copy, or correct access to the data folder if no other copy is running. Do not delete `lock.dat` to clear it: the running process keeps its lock, and a new start can open a different file. `local command socket bind failed` with address already in use means another process has the command channel for this directory. Identify the running instance first. There is no socket file to remove. `password-protected or invalid configuration` in the trading log means the configuration cannot be loaded: correct it and transfer it again. Starting the service again does not fix these problems |
 | Service runs but the client cannot connect | Check MoonProto listener/error fields, the client IP/port/key and both firewalls |
 | `needs systemd 255 or newer` on **Outgoing IP** | That server cannot bind a core to its own address. Leave it on **Primary**. Debian 13, Ubuntu 24.04 and newer have a new enough systemd |
 | `not on this server's main network interface` | Only an address on the interface of the default IPv4 route is accepted. If you just bought the address, restart the server from the provider's panel and open **Outgoing IP** again |

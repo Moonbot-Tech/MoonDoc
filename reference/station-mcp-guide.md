@@ -6,7 +6,7 @@ The examples use MoonTerminal v0.70.4 unless a different build is specified. Che
 
 ## Connection and permissions
 
-Start in MoonTerminal under **Settings → AI access**. If you are helping the owner connect an assistant, follow the steps for the app they want to use. The public MCP at `https://moonterminal.pro/mcp` searches the MoonTerminal documentation. Each owner's Station has its own connection details.
+In MoonTerminal v0.71.3 open **Settings → Station → AI access**. In builds with [local AI access](https://github.com/Moonbot-Tech/MoonTerminal/pull/1715), open **Settings → Connections → AI access** and choose **Through the Station** for the instructions below. If you are helping the owner connect an assistant, follow the steps for the app they want to use. The public MCP at `https://moonterminal.pro/mcp` searches the MoonTerminal documentation. Each owner's Station has its own connection details.
 
 **Codex or Claude.** Choose **Enable and set up MCP** if there is no address yet, then **Copy connection address**. Give Codex or Claude this address. The Station sets up HTTPS and checks that the address is reachable. [Illustrated Station setup](https://moonterminal.pro/faq/station-ai-connect/)
 
@@ -16,12 +16,18 @@ Start in MoonTerminal under **Settings → AI access**. If you are helping the o
 **ChatGPT.** MoonTerminal v0.69.3 introduced the OpenAI tunnel. If the Station already shows **The tunnel is connected to OpenAI**, reuse its tunnel ID and go to step 3.
 
 1. In OpenAI Platform, open **Settings → Tunnels**, create a tunnel and copy its ID (`tunnel_…`). Create a restricted API key in the same project with permission to use Tunnels.
-2. In MoonTerminal, enter the tunnel ID and key in **Settings → AI access → ChatGPT**, then click **Connect ChatGPT**. The key belongs in this form. Wait until the Station reports that the tunnel is connected.
+2. On the **AI access** page, enter the tunnel ID and key under **ChatGPT**, then click **Connect ChatGPT**. The key belongs in this form. Wait until the Station reports that the tunnel is connected.
 3. In ChatGPT, open **Plugins → Browse catalog → Add → Add custom MCP server**. Choose **Tunnel**, enter the same tunnel ID, select **No authentication**, create the plugin and connect it. Select the plugin in a chat and ask it to list your cores. The first tool call returns a Station approval code in the chat. [ChatGPT setup walkthrough](https://moonterminal.pro/faq/station-chatgpt-connect/)
 
 **Approve and verify.** In MoonTerminal, enter the code under **Approve a connection**. Use the code from the browser for Codex or Claude, or from the chat for ChatGPT. Select the cores the assistant may read. **Strategies**, **Trading** and **Settings** add permissions individually for each core. Click **Approve selected access**, then ask the assistant: *“Call `station_overview` and show me the cores I shared and your permissions on each one.”*
 
 **If a permission is unavailable.** The Station can grant only the permissions the client requested. If Codex requested only `read` and you also want it to edit strategies, run `codex mcp login moonstation --scopes read,strategies`. To make all four choices available to the owner, use `--scopes read,strategies,trading,settings`. Approve the new code and select what to grant. Within the requested permissions, **Change permissions** takes effect on the next call. [Managing an existing connection](#managing-an-existing-connection)
+
+### Read cores on this computer
+
+MoonTerminal builds with **Through this computer** can share data with a local AI application while the terminal is open. **AI may read my cores while MoonTerminal is open** enables read-only access. Quitting MoonTerminal ends that access. Hiding its window in the system tray leaves it running. The trading services continue running. To trade or change settings through AI, use an authorized Station connection.
+
+Check which cores are shared. Run `station_overview` again after switching connections. The same number can identify a different core on the Station and on this computer.
 
 ## Overview
 
@@ -87,7 +93,17 @@ Use `operation_get` after applying. Distinguish:
 
 **Station builds from tag `v0.71.0`.** With a Moonbot 7.75 core, a confirmed Start or Stop acknowledges that particular request. Query `strategy_list` for the current running set and read orders separately. When a receipt is missing, the operation can remain submitted. A changed connection can leave it unknown. Check current state before deciding whether to act again.
 
-For `order_place`, query `operation_get` with the same operation ID. The Station looks for a unique new order on the requested market and side. Its `deal` can follow the open order into the closed trade in the report. An ambiguous match stays unknown. Do not submit a second entry to test whether the first one went through.
+For `order_place`, query `operation_get` with the same operation ID. The Station looks for a single new order on the requested market and side, also matching the strategy if one was specified. Read `deal.status` before deciding what happened.
+
+| Status | What the Station found |
+| --- | --- |
+| `awaiting_order` | No matching order yet. Check this operation again. |
+| `open` | A live order or open trade. Check the actual fill and remaining quantity. |
+| `closed` | A report row. If `trade` is null, use `reports_query` with the returned `record_id`. |
+| `finished` | The core finished with the order, but the Station has no report row for it yet. The entry may have gone unfilled or the report may still be catching up. |
+| `unknown` | No reliable match. For example, two new orders fit the request. |
+
+**Do not send another entry to test whether the first one went through.** Reconcile the original operation with the core's orders and report.
 
 The preview checks supported types and current preconditions. It is not a backtest, profitability assessment or atomic lock on the exchange. Other terminals and the market can change state after dispatch. Operations across cores are separate operations, not one all-or-nothing transaction. One `strategy_edit` list on a single core is admitted together or refused before dispatch; [Strategies](#strategies) says when that list is refused.
 
@@ -100,6 +116,8 @@ Read `strategy_list`, then `strategy_read` and `strategy_schema` for the selecte
 Ask `strategy_read` for the `fields` you need. A field in `absent_fields` has no saved value in that snapshot. Use `field_status` to check applicability and origin. Without a usable schema default, keep an omitted value unknown. An explicit zero or false is a value. `strategy_compare` returns only the fields that differ between live strategies of one name. A null there is a field that core did not send. A long coin list is shown as its size and how it differs from the first strategy, unless `full_lists` is true.
 
 `strategy_edit` changes fields on an existing strategy. `checked` and `path` are separate attributes. `apply_to_orders` explicitly requests propagation to existing orders; do not infer that the user wanted to alter an already open trade. `strategy_create` creates an unchecked strategy. Creation alone does not start it. Deleting a strategy does not close its existing positions. The strategy must already be unchecked, and that change observed, before deletion is accepted.
+
+`path` is the folder on the core. In Moonbot 7.75 and later, `Shots/BTC` means two nested folders. `"Shots/BTC"` is one folder with a slash in its name. Double an embedded quote, as in `"A""B"`. If the encoded path exceeds 255 UTF-8 bytes, the client sees the strategy at the root. Sending an empty path back in that case leaves the strategy in its original folder.
 
 `strategy_edit` accepts an `edits` list for one core. Each entry names one strategy and its requested changes; `apply_to_orders` applies to the whole list. Older Stations use a single-strategy shape, so read the connected catalog rather than guessing the arguments.
 
