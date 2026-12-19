@@ -7,20 +7,20 @@ Suppose you place a manual hook in MoonTerminal and quit the terminal. The core 
 ## Choose the right download
 
 - The [Windows core package](https://api.moon-bot.com/files/win-core/MoonBot.zip) contains the windowless `MoonBot.exe` and the signed service installer `CoreSetup.exe`. Opening `MoonBot.exe` directly runs a console instance. The core has its own [release channel](https://upd.moon-bot.com/win-core/BOTversion.txt). For example, `ADCNewVer=776` means **7.76**.
-- [MoonTerminal](https://moonterminal.pro/) gives you the charts and controls. **[MoonTerminal v0.71.3](https://github.com/Moonbot-Tech/MoonTerminal/releases/tag/v0.71.3) can connect to a configured core by key.** The local Windows service option was [added after that release](https://github.com/Moonbot-Tech/MoonTerminal/pull/1734). Look for **Core on this computer**. If the card is missing, check the [MoonTerminal releases](https://github.com/Moonbot-Tech/MoonTerminal/releases) for a build with the Windows installer.
-- **Download Moonbot for Windows** in v0.71.3 opens the desktop application. If you already run that application as a kernel, you can [connect by key](linux-installation.md#connect-by-key) without installing another bot on the same account.
+- [MoonTerminal v0.72.0](https://github.com/Moonbot-Tech/MoonTerminal/releases/tag/v0.72.0) installs the Windows service and gives you the charts and controls. The wizard downloads the package for you. In v0.71.3 you can connect to an existing core by key, but the installation card is missing.
+- **Download Moonbot Classic for Windows** starts the desktop application. If it already trades on this account, check whether you just want to [connect to the existing core](linux-installation.md#connect-by-key).
 
 ## Install with MoonTerminal
 
-Open MoonTerminal on the Windows computer that will run the core. For a Windows VPS, open it in a desktop session on that VPS. These steps require the **Core on this computer** card.
+Open MoonTerminal v0.72.0 on the Windows computer that will run the core. For a Windows VPS, open it in a desktop session on that VPS.
 
-1. Open **Settings → Cores → Connect a core…**. The wizard also opens on first use. Select **Core on this computer**.
+1. Open **Settings → Cores → Connect a core…**. The wizard also opens on first use. Select **Core on this computer**. If prompted, tick **I accept the Moonbot user agreement**. If **Install** is disabled, scroll below the cards to check the agreement.
 2. Leave **Demo mode** checked for a first test. It uses the Moonbot demo account and the emulator. No exchange keys of yours are required. To set up your own account, clear **Demo mode**. If you are replacing a bot, check its open orders and positions before handing over. Installing a service does not switch off the old bot.
 3. Click **Install**. MoonTerminal downloads the full package and checks the signature of **CoreSetup.exe** from **Nova Moonbot Technologies**. Approve the Windows administrator prompt if it appears. A new service starts in its own folder. If setup resumes an existing service, check the port shown in the wizard.
-4. For your own account, select the exchange under **Exchange and keys**, enter its API credentials and click **Connect the exchange**. If the exchange restricts the key by IP, allow the public address this computer uses to reach it. The wizard obtains the MoonProto connection key from the core. This key connects the terminal to the core and is separate from the exchange API credentials.
+4. For your own account, select the exchange under **Exchange and keys**, enter its API credentials and click **Connect the exchange**. If the exchange restricts the key by IP, allow the public address this computer uses to reach it. A fresh installation starts in the emulator. Check the mode again if you resumed an earlier setup. The wizard obtains the MoonProto connection key from the core. This key connects the terminal to the core and is separate from the exchange API credentials.
 5. Wait for exchange login **and** the terminal connection. Check the exchange, account, emulator or real trading mode, and which strategies are running. A Windows status of **Running** alone tells you only that the service started.
 
-**Already have a connection key?** In v0.71.3 choose **Connect to a Moonbot core**. Select **This computer** for a local service, enter its UDP port and paste the MoonProto key. No public port is needed. For a service on another machine choose **Windows server**, supply its reachable address and check both the server and provider firewalls for that UDP port. The local wizard’s `127.0.0.1` always points back to the computer running the client.
+**Already have a connection key?** Choose **Connect a running core → Paste the key**. For a local service, the address is `127.0.0.1` and you need no public port. For a remote service, use its reachable address and check the UDP port in both the server and provider firewalls. A key pointing to `127.0.0.1` always leads back to the computer running the client.
 
 ## Find and control the service
 
@@ -35,6 +35,7 @@ Get-Service -Name 'MoonBotCore-*' | Select-Object Name, Status, StartType
 | Quit MoonTerminal, disable a connection or remove its row | The service keeps running. Removing the row can leave a trading core you no longer see. |
 | Use **Stop…** on the **On this computer** card or stop the service in Windows | The core shuts down. Opening MoonTerminal again leaves a stopped Windows service stopped. Use **Start** to resume. |
 | Restart Windows with automatic startup enabled | Windows starts the service again, even if you stopped it before the reboot. Check the running strategies after reconnecting. |
+| Move the local core to a Linux server | After the new core starts, MoonTerminal asks Windows to change the old service to **Manual** startup. If you decline or this fails, check its startup type in `services.msc` before rebooting. A stopped service set to **Automatic** can start again and trade the same account as the new core. |
 | Confirm **Delete core…** for the local installation | The service stops and its folder is removed, including settings, exchange keys and local trade history. Reports already stored by MoonTerminal remain. |
 
 Closing the last window can leave MoonTerminal in the system tray. **Quit** on the tray icon exits the terminal and leaves the core running.
@@ -51,7 +52,7 @@ Check resting entries, open positions and exit orders on the exchange. **Stoppin
 
 ## Updates and troubleshooting
 
-Use **Core status → Updates** for the connected core. A restart alone runs the existing build. Windows services, desktop Moonbot and Linux cores have separate release channels. For example, seeing 7.76 on a Windows service does not mean a Linux core running 7.75 has an update waiting. In builds with the local Windows installer, MoonTerminal offers an upgrade when that core has prepared a newer release of its own.
+Use **Core status → Updates** for the connected core. A restart alone runs the existing build. Windows services, desktop Moonbot and Linux cores have separate release channels. For example, seeing 7.76 on a Windows service does not mean a Linux core running 7.75 has an update waiting. MoonTerminal v0.72.0 flags a core as behind only when the core has downloaded a newer release of its own.
 
 Reconnect after the update and check the running version, exchange login and orders. In the service folder, `logs\updater.log` records preparation, installation and any rollback. `INSTALL_OK` confirms that the new process started.
 
@@ -59,6 +60,7 @@ Reconnect after the update and check the running version, exchange login and ord
 | --- | --- |
 | Setup stopped at the Windows prompt | Code `1223` means the prompt was cancelled. Code `5` means access was denied. Retry when an administrator can approve the installation. |
 | The folder already exists (`183`) | Match its port to the service in Windows. Check for a working installation and saved data before touching the folder. |
+| Another program has the port | The service keeps its original port. Check what is using it before you retry. A new installation needs a free port and an unused service folder in the wizard’s range. |
 | The service runs but the terminal cannot connect | Check the service port, connection key and the current day's `logs\LOG_YYYY-MM-DD.log` in the service folder. If another program took the port, resolve the conflict before starting the core again. |
 | The exchange rejected the login | Check the selected exchange, API permissions and allowed IPs. Use **Fix the keys** or retry login in the wizard. The service is already installed. |
 

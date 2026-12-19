@@ -16,7 +16,7 @@ Mini candles, the additional spot trade feed, Activity and HeatMap are disabled.
 
 ## Enable the mode or add a ticker
 
-In Moonbot for Windows, use **System Settings → Extreme RAM savings** and restart. For an installed Linux core, select the service as described in [Linux kernel commands](linux-kernel-commands.md) and enable the mode over SSH.
+In Moonbot Classic for Windows, use **System Settings → Extreme RAM savings** and restart. MoonTerminal v0.72.0 hides the Compact switch for a [Windows service on this computer](windows-service.md). For an installed Linux core, select the service as described in [Linux kernel commands](linux-kernel-commands.md) and enable the mode over SSH.
 
 ```sh
 mb "$unit" --extreme-memory on

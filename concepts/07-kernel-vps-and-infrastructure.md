@@ -35,11 +35,19 @@ What follows from this for the trader:
 - **Replacing the connection key.** [Change key…](../reference/linux-kernel-commands.md#change-the-connection-key) in MoonTerminal replaces the MoonProto key for the selected exchange. The exchange API key stays the same. Update the other terminals and the Station with the new key. Trading continues during the change.
 - **Checked and running.** You can uncheck a running strategy before applying the new selection. Look at the set the core reports as running. In [MoonTerminal](https://moonterminal.pro/) a dash in the core’s count means that the list has not arrived. Turning off `AutoBuy` leaves signal detection on.
 - **Restarting the core.** On startup the MoonProto server enables monitoring, detection and automatic startup of checked strategies. Stop leaves the selection intact. Uncheck a strategy and save that selection on the core if you want it to stay off. [Startup settings](../reference/settings/01-startup-and-protection.md#autostartconfig-remember-state).
-- **Which instance updates?** A core-only update leaves other clients on their existing versions. After a group update check each instance’s version when it reconnects. MoonTerminal v0.71.3 compares versions across cores, so a Windows release can make a Linux core appear to be behind. In [builds with per-core update offers](https://github.com/Moonbot-Tech/MoonTerminal/pull/1723), a core is flagged only when it confirms a newer release package of its own.
+- **Which instance updates?** MoonTerminal v0.72.0 flags a core as behind only when that core has prepared a release newer than its running version. If the [Windows service](../reference/windows-service.md#updates-and-troubleshooting) runs 7.76 and the Linux core runs 7.75, both can be current. Check each version after reconnecting.
 - **Telegram Mini App.** The owner can open settings by tapping a strategy name. After Save, wait for the core to confirm. If someone changed the strategy in the meantime, reload it before editing. **Start all** starts the checked strategies. Unchecked ones stay off.
 - **The Pencil in the pair draws on the kernel**, and what is drawn is seen by all the kernel's strategies — more on this in [chapter 08](08-testing-debugging-and-analytics.md).
 - **Conditional entry from a Moonbot client.** Use a strategy with `BuyStop` or `BuyLimit` to enter on a price crossing.
 - **MoonTerminal's own levels are not the Pencil.** **Auto figures** are lines MoonTerminal draws on that chart only. They are not orders and are not sent to the core, so a strategy does not see them. **Pin as figure** copies a line into that chart's local figures at full opacity. The copy starts with no alert and is not shared, and the automatic line remains. A two-line pattern copies as two figures.
+
+### Load more chart history
+
+On a busy market the core can run out of room for older trades. In MoonTerminal v0.72.0, check **Load charts from the server** in the core’s Interface settings. With it enabled, the terminal requests additional history automatically. Until the core sends its settings the manual option stays hidden.
+
+With automatic loading off, open the chart’s coin menu, for example by right-clicking an entry or exit order line. Choose **Load history from server**. The progress message confirms the request. The next notification reports the trades and minutes loaded, or explains why the request failed. If the core has yet to send its own archive or is already loading four charts, wait a few seconds. If the core lacks permission, check its **Load Charts** module.
+
+The extra trades extend the chart in MoonTerminal. They cannot make a strategy act on a move it missed.
 
 ### MoonTerminal auto figures
 

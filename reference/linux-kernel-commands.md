@@ -147,9 +147,9 @@ Use **Core status** to check what the core is doing. A connection to the service
 
 In **Settings → Connections**, right-click a core with a literal, non-loopback IPv4 address. Hostnames and IPv6 addresses have no menu. If SSH access is not saved for that address, choose **Add server login…** first.
 
-In MoonTerminal v0.71.3, after the terminal identifies the installation, **Core status**, **Show log**, **Retry exchange login** and service controls are available even for a core installed outside MoonTerminal. **Outgoing IP** is with those service controls. Changing the exchange, API keys or MoonProto address, showing the connection key and **Update core** require an installation managed by MoonTerminal.
+MoonTerminal v0.72.0 checks for the executable `mb` in the core folder. With it, you can read **Core status**, retry login, change exchange settings and keys, set the MoonProto address and open **Update core…**, even if the Moonbot wizard installed the service. Deleting the installation still requires a core installed by MoonTerminal.
 
-In builds with [support for other Linux installations](https://github.com/Moonbot-Tech/MoonTerminal/pull/1721), those extra controls are available when the terminal finds an executable `mb` in the core folder. Deleting the installation still requires a core installed by MoonTerminal.
+If the menu says **This core has no command line (mb)**, you can still use **Show log**, service controls and **Outgoing IP**. Status, login retry and settings commands require `mb`.
 
 - **Core status** checks exchange login, the service and the MoonProto listener separately. `Ready` means exchange login completed.
 - **Show log** displays the tail of the trading log without changing its timestamps. If that file cannot be read, it falls back to the service journal in UTC.

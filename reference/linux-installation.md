@@ -41,11 +41,12 @@ The selected exchange, API keys, strategies and emulator mode transfer with the 
 
 ## Use MoonTerminal
 
-In **MoonTerminal**, open **Settings → Cores → Connect a core…**. The same wizard opens when there are no connected cores. In v0.71.3 the starting options include the following.
+In **MoonTerminal v0.72.0**, open **Settings → Cores → Connect a core…**. The wizard also opens when you have no cores. If the install button is disabled, look below the cards for **I accept the Moonbot user agreement**.
 
-- **Connect to a Moonbot core** connects to an existing installation without downloading a package. Follow [Connect by key](#connect-by-key).
-- **Connect a running Linux core** uses SSH to find an existing running service and read its connection key. If you already saved the connection but disabled it, enable the core and its group under Connections.
+- **Connect a running core → Paste the key** connects to an existing core. If you still need the key from Moonbot Classic, see [Connect by key](#connect-by-key).
+- **Connect a running core → Linux server** uses SSH to find an existing service and read its connection key. If you already saved the connection but disabled it, enable the core and its group under Connections.
 - **New core on a Linux server** and **Move a core to a Linux server** use the full [MoonBot.zip](https://api.moonbot.pro/files/linux/MoonBot.zip) release. The package includes the `mb` command, installed on the server PATH as `mb` and `moonbot`. A failed download stops installation.
+- **Core on this computer** installs a local service. See [On this computer or on a server?](#on-this-computer-or-on-a-server).
 
 The old v0.65.12 wizard installs a test build. Update MoonTerminal or use the manual release installation below if you still run that version.
 
@@ -68,9 +69,11 @@ The terminal then waits up to a minute.
 
 ### On this computer or on a server?
 
-The **Core on this computer** option was added after v0.71.3. It installs a service on the machine running the wizard. For Windows, see the [Windows service guide](windows-service.md). On a Linux desktop, the local installer needs x86-64, glibc 2.38 or newer, systemd and `pkexec`. It asks for administrator approval. Leave **Demo mode** checked to try the emulator. If the Linux card says the installation will have no exchange, use **New core on a Linux server** for your own keys.
+**Core on this computer** installs a service on the machine running the wizard. For Windows, see the [Windows service guide](windows-service.md). On a Linux desktop, the local installer needs x86-64, glibc 2.38 or newer, systemd and `pkexec`. It asks for administrator approval. Leave **Demo mode** checked to try the emulator. If the Linux card says the installation will have no exchange, use **New core on a Linux server** for your own keys.
 
 Closing MoonTerminal leaves the local service running. Use **Stop…** on the core card if you intend to stop trading. On Linux, reopening MoonTerminal can start the service again when its row and group are enabled. On Windows, start a stopped service explicitly or let automatic startup run at the next boot.
+
+After **Move to a Linux server…**, approve the request to disable automatic startup of the old local service. If you see **The setting was not changed**, check the folder named in the notification. Stopping the old service once still lets it start at the next boot if automatic startup remains enabled.
 
 ### A new core, and a core moved to Linux
 
@@ -82,7 +85,7 @@ If this terminal cannot save the core's row, login on the server can still finis
 
 To trade on your own account after the wizard finishes, open **Exchange API keys** from the core menu in [Manage the core from MoonTerminal](linux-kernel-commands.md#manage-the-core-from-moonterminal). If the demo login stops before that, **Connect my own keys** opens the exchange and key form in the wizard. **Check again** retries the demo login. The demo account's keys cannot be corrected on that screen.
 
-**Restoring a server from a settings ZIP.** In builds that offer **From a Moonbot settings archive…** on the **New core on a Linux server** card, select the ZIP saved by **Menu → VPS setup → Get settings**. The new core uses the archive's exchange, keys, strategies and emulator setting. The archive contains credentials. Keep it private. It does not restore the report database or recorded charts. This is a fresh installation, so arrange the handover before login to avoid two bots trading the same account.
+**Restoring a server from a settings ZIP.** On the **New core on a Linux server** card, choose **From a Moonbot settings archive…** and select the ZIP saved by **Menu → VPS setup → Get settings**. The new core uses the archive's exchange, keys, strategies and emulator setting. The archive contains credentials. Keep it private. It does not restore the report database or recorded charts. This is a fresh installation, so arrange the handover before login to avoid two bots trading the same account.
 
 **Turn off password login** is selected by default for **New core** and **Move a core**. After installation, the wizard disables password and keyboard-interactive SSH login only after verifying key access. Clear the checkbox if you still need password login.
 

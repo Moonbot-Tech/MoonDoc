@@ -6,7 +6,7 @@ The examples use MoonTerminal v0.70.4 unless a different build is specified. Che
 
 ## Connection and permissions
 
-In MoonTerminal v0.71.3 open **Settings → Station → AI access**. In builds with [local AI access](https://github.com/Moonbot-Tech/MoonTerminal/pull/1715), open **Settings → Connections → AI access** and choose **Through the Station** for the instructions below. If you are helping the owner connect an assistant, follow the steps for the app they want to use. The public MCP at `https://moonterminal.pro/mcp` searches the MoonTerminal documentation. Each owner's Station has its own connection details.
+In MoonTerminal v0.72.0 open **Settings → Connections → AI access**. With a Station configured, choose **Through the Station** for the steps below. For read-only access while the terminal runs, see [Read cores on this computer](#read-cores-on-this-computer). In v0.71.3 open **Settings → Station → AI access**. The public MCP at `https://moonterminal.pro/mcp` searches the MoonTerminal documentation. Each owner’s Station has its own connection details.
 
 **Codex or Claude.** Choose **Enable and set up MCP** if there is no address yet, then **Copy connection address**. Give Codex or Claude this address. The Station sets up HTTPS and checks that the address is reachable. [Illustrated Station setup](https://moonterminal.pro/faq/station-ai-connect/)
 
