@@ -3,7 +3,7 @@
 > **Conceptual background:** [The detect pipeline and strategy families](../../concepts/02-detect-pipeline-and-signals.md) · [Spike hunting mechanics: MoonShot, MoonHook, MoonStrike](../../concepts/03-spike-hunting-mechanics.md)  
 > **Reference navigation:** [Overview by trade phase](../parameters-by-lifecycle.md) · [Alphabetical index (TSV)](index.tsv) · [Filters and CustomEMA](01-filters-and-coins.md) · [Telegram, UDP, and general settings](08-ui-system-and-migrations.md)
 
-This section contains all 196 strategy-specific parameters of the detect algorithms (the `Strategy Settings` tab), split into 9 thematic strategy groups. The parameters of the `Telegram`/`UDP`/`Manual` strategies are in the [general settings section](08-ui-system-and-migrations.md), and the `EMA` strategy formulas (`CustomEMA`) are in the [filters reference](01-filters-and-coins.md).
+This section contains all 197 strategy-specific parameters of the detect algorithms (the `Strategy Settings` tab), split into 9 thematic strategy groups. The parameters of the `Telegram`/`UDP`/`Manual` strategies are in the [general settings section](08-ui-system-and-migrations.md), and the `EMA` strategy formulas (`CustomEMA`) are in the [filters reference](01-filters-and-coins.md).
 
 ---
 
@@ -89,6 +89,7 @@ All terms are non-negative and only move the order deeper; only `MShotAddMarkDel
 | Parameter | Type · Default | Meaning, formula and key interactions |
 | :--- | :--- | :--- |
 | **`MStrikeDepth`** | `double · 10` | Depth of the breakout through the bid reference line in `%`, with the `MStrikeAdd*` distance adjustments; on save, at least `0.1%` on spot and `0.01%` on futures. Without `AutoBuy = YES` and `OrderSize > 0` there is no `MoonStrike` detect at all. |
+| **`MStrikeDepthMax`** | `double · 0` | **7.77 A1 test build.** Maximum depth in percent for trade-based MoonStrike detection. Zero disables the cap. The depth must exceed the adjusted `MStrikeDepth` and stay strictly below a positive cap. Delta modifiers affect only the lower threshold. See [a return into range](../../concepts/03-spike-hunting-mechanics.md#strike-depth-window). |
 | **`MStrikeVolume`** | `double · 0.2` | Monetary volume of market sells (buys in a short) at the moment of the strike, in the quote currency; on save, at least `0.01` on spot and `1` on futures (there the default `0.2` becomes `1`). The default is a legacy of `BTC` pairs; on USDT pairs set a realistic amount. |
 | **`MStrikeLastBidEMA`** | `int · 10` | Reserved smoothing parameter (not used in the calculation in current versions). |
 | **`MStrikeDirection`** | `string · 'OnlyLong'` | Futures only: direction of spike hunting (`'OnlyLong'`, `'OnlyShort'`, or `'Both'`). |

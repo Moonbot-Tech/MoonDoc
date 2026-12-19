@@ -180,6 +180,14 @@ If `MoonHook` waits for the spike to complete, `MoonStrike` fires **inside** it 
 
 **Detect.** A print breaks through the reference line by `MStrikeDepth` percent (on spot from `0.1%`, on futures from `0.01%`) plus the `MStrikeAdd15minDelta`, `MStrikeAddHourlyDelta`, `MStrikeAddMarketDelta`, `MStrikeAddBTCDelta` adjustments, and the money volume of market sells (in a short — buys) at the moment of the hit is no less than `MStrikeVolume` in the quote currency. The default `MStrikeVolume` is left over from the era of `BTC` pairs — on USDT pairs set a realistic amount. `MStrikeDirection`: `OnlyLong`, `OnlyShort`, `Both` (the last two — futures only).
 
+<a id="strike-depth-window"></a>
+
+**Can a strike trigger on the way back?** In the **7.77 A1 test build**, `MStrikeDepthMax` caps the depth of the trade that triggers MoonStrike. It defaults to zero (no cap). In MoonTerminal v0.72.0 look for **MStrike: max depth** on a core that supports it.
+
+Suppose the lower threshold after delta adjustments is 3% and the cap is 5%. Sell volume reaches `MStrikeVolume` at 6% depth. That trade is too deep. A later sell at 4% can still trigger the strategy if the volume remains sufficient and the other conditions pass. An earlier dip beyond 5% does not disqualify the whole move.
+
+Both comparisons are strict. If delta adjustments raise the lower threshold to 5% or more, no depth qualifies until the thresholds separate again.
+
 **Entry.** `MStrikeBuyDelay` (ms) postpones the order while continuing to measure the spike: trades arrive one after another, and at the moment of the detect the price may be flying further. The level is set by `MStrikeBuyLevel`: with `MStrikeBuyRelative = YES` — a fraction of the depth from the bottom (`0` — at the bottom, `50` — in the middle); with `NO` — a percent of the pre-spike price **with a minus sign** (`−5` — 5% below the pre-spike price). Zero or a positive number in `NO` mode puts the order at the level where the spike started — above the price that flew by, that is, a market buy right after the spike, not in the tail. `MStrikeWaitDip = YES` does not place the order while the spike is flying: it waits for the first trade priced higher than the previous one (in a short — lower) for up to `9` seconds and calculates the level from the established bottom. This is not a confirmed reversal — only a sign that the bottom has stopped updating. If no such trade appears, the entry is canceled and the log shows `Strike waited too much` — this is normal.
 
 **Exit.** `MStrikeSellLevel` is a fraction of the depth from the bottom: a spike from `100` to `80`, level `80` — the take-profit at `80 · (1 + 20 · 80 / 10000) = 92.8`. `MStrikeSellAdjust = YES` counts the take-profit from the lowest of three prices — the bottom, the calculated and the actual entry; the tooltip recommends enabling it on shallow spikes (`1–3%`) and disabling on deep ones (from `5%`).

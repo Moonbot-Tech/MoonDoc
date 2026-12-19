@@ -1,14 +1,14 @@
 # Moonbot strategy parameter reference by trade lifecycle stage
 
-> **Reference coverage:** `FVersion=12`, 489 strategy parameters; `EMASwitch` requires core support from build 7.73 N1.
+> **Reference coverage:** `FVersion=12`, 490 strategy parameters including `MStrikeDepthMax` from the 7.77 A1 test build. `EMASwitch` requires 7.73 N1 or later.
 > **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation) | [Education at MoonAcademy](https://moonbot.pro/education)  
-> **Quick search:** [Choosing an algorithm for a trading task (`strategy-selection-guide.md`)](strategy-selection-guide.md) | [Compact index of all 489 parameters (`params/index.tsv`)](params/index.tsv)
+> **Quick search:** [Choosing an algorithm for a trading task (`strategy-selection-guide.md`)](strategy-selection-guide.md) | [Compact index of all 490 parameters (`params/index.tsv`)](params/index.tsv)
 
 ---
 
 ## 1. Sections of the parameter reference (`reference/params/`)
 
-For convenient reading and quick search, the full registry of 489 parameters is split into 8 thematic sections by terminal tab and strategy stage:
+For convenient reading and quick search, the full registry of 490 parameters is split into 8 thematic sections by terminal tab and strategy stage:
 
 | Reference section | Editor tabs in the terminal | What the section describes |
 | :--- | :--- | :--- |
@@ -20,7 +20,7 @@ For convenient reading and quick search, the full registry of 489 parameters is 
 | [**`06. Stop-loss cascade, breakeven and trailing`**](params/06-stops-and-trailing.md) | `Stops` | Three stop-loss levels (`Stop 1/2/3`), the market stop `UseMarketOrder` and the limit `Panic Sell`, liquidation protection (`DontSellBelowLiq`), trailing stop and exit by volume balance `UseBV_SV_Stop` |
 | [**`07. Master → Slave triggers and session management`**](params/07-triggers-and-sessions.md) | `Triggers`, `Session` | Signal and blocking keys `1..202`, instant order cancellation (`CancelByTriggerBL`) and position exit (`SellByTriggerBL`), session profit/loss limits and order size progression |
 | [**`08. General settings, Telegram/UDP, interface and migrations`**](params/08-ui-system-and-migrations.md) | `Main`, `User Interface`, `Remote Control`, `MoonBot.ini` | Strategy name and type, receiving `Telegram`, `MoonNews` and `UDP` signals, sounds and opening chart windows, emulator mode, the table of renamed parameters (`FVersion 1..12`) and `MoonBot.ini` options |
-| [**`Alphabetical and tabular index (index.tsv)`**](params/index.tsv) | All 489 parameters | A compact TSV table of 6 columns: `ParamName` · `Tab` · `Type` · `Default` · `File` · `ShortMeaning` |
+| [**`Alphabetical and tabular index (index.tsv)`**](params/index.tsv) | All 490 parameters | A compact TSV table of 6 columns: `ParamName` · `Tab` · `Type` · `Default` · `File` · `ShortMeaning` |
 
 ---
 
