@@ -107,6 +107,8 @@ The rule: on spot give the scout **`AutoSell = NO`** and `ActiveTrigger = NO` â€
 
 ## 5. BackTest: running a strategy over recorded trades
 
+For a completed report and timestamped order events without playing a chart in real time, use the [MoonBacktest local library](../reference/moonbacktest.md). Its simulated account is separate from the trading session. The instructions below describe the Classic player.
+
 A loud listing or a cascading sell-off does not happen every day. BackTest plays back a trade recording from a `.bin` file on the chart and lets the strategies handle the past impulse as if it were happening now. The **BackTest** module is available in the PRO version and is activated in the Moon Credits window for `500` MoonCredits; without it the log shows `Need Backtest module!`. The window opens via **Menu â†’ BackTest**.
 
 ### Where the recordings come from
