@@ -1,0 +1,9 @@
+[package]
+name = "moonbacktest"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+getrandom = "0.4"
+libloading = "0.9"

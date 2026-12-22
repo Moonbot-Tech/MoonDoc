@@ -2,6 +2,8 @@
 
 MoonBacktest runs a set of Moonbot strategies against recorded markets, with one simulated account, shared trigger keys and a common clock. The result contains a portfolio summary, deals and timestamped events for a chart. A local run needs market data, strategy settings and account assumptions. It works offline once the library is installed.
 
+**[Run the Rust example](../examples/integrations/moonbacktest-rust/)** to compare two MoonStrike thresholds on the same four prints or load your own strategy file and recording.
+
 For a calculation on a connected core, see [MoonProto's remote backtest API](https://github.com/Moonbot-Tech/MoonProto/blob/main/docs/engine_api.md#backtests-on-the-core). For the real-time player in Classic, see [testing and debugging](../concepts/08-testing-debugging-and-analytics.md).
 
 ## Obtain the library

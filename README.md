@@ -161,7 +161,7 @@ A collection of working configurations in the standard Moonbot import format (`#
 | [**`filter-execution-order.md`**](reference/filter-execution-order.md) | The order in which market, volume, delta and session filters are checked during coin selection and before placing an order |
 | [**`silent-killers-and-traps.md`**](reference/silent-killers-and-traps.md) | Common configuration mistakes that stop a strategy from placing orders or make it behave unexpectedly, and how to fix them quickly |
 | [**`exchange-errors-and-logs.md`**](reference/exchange-errors-and-logs.md) | Decoding `logs/LOG_YYYY-MM-DD.log` log entries, exchange API error codes and the terminal's built-in diagnostic warnings |
-| [**MoonBacktest local library**](reference/moonbacktest.md) | Run strategy text or MoonProto profiles on recorded markets and read deals and chart events on Windows and Linux |
+| [**MoonBacktest local library**](reference/moonbacktest.md) | Run recorded markets on Windows and Linux. The [Rust client](examples/integrations/moonbacktest-rust/) compares strategies on one recording and reads deals and chart events. |
 | [**`mooncmd-udp-protocol.md`**](reference/mooncmd-udp-protocol.md) | Specification of the `MoonCMD` remote control protocol (UDP) and a [ready-made Python client](examples/integrations/mooncmd-python-client/) for automation and telemetry collection |
 
 ---

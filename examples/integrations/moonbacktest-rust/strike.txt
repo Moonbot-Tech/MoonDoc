@@ -1,0 +1,21 @@
+##Begin_Strategy
+Active=-1
+FVersion=12
+StrategyName=Depth test
+SignalType=MoonStrike
+EmulatorMode=YES
+MStrikeDepth=5
+MStrikeVolume=0.01
+MStrikeAdd15minDelta=0
+MStrikeAddMarketDelta=0
+MStrikeAddBTCDelta=0
+MStrikeBuyRelative=YES
+MStrikeBuyLevel=0
+MStrikeSellLevel=80
+OrderSize=90
+AutoBuy=YES
+AutoSell=YES
+IgnoreFilters=YES
+TriggerKey=5
+TriggerKeyBuy=8
+##End_Strategy
