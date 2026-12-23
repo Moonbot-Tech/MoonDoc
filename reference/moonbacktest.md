@@ -13,15 +13,13 @@ Start with the public trades for each market. A trade in the tape can fill a sim
 | What you have | What to send |
 | --- | --- |
 | A Moonbot `.bin` file | Send the file bytes unchanged as source kind 1, role 0. The library reads the recorded series from the file. |
-| A table of exchange trades | Pack the rows as kind 2, role 0. Add the available [auxiliary series](#markets-and-tapes) separately. You can skip the `.bin` conversion. |
+| A table of exchange trades | Pack the rows as kind 2, role 0. Add the available [auxiliary series](#which-extra-data-to-send) separately. You can skip the `.bin` conversion. |
 | A saved trade chart requested by MoonTerminal | [Map the chart sections](#from-a-moonterminal-report) to trades and prices. |
 | A closed deal whose file is on a connected core | Use `BacktestInput::Report(uid)` on that core to read the full recording there. A local DLL cannot resolve a report UID. |
 
 **Check the recording's origin.** The Classic BackTest converter builds a `.bin` from exchange trades. For example, the Binance converter reads aggregate trades. It has no historical bid, ask or mark price series to save. A cut made with Scissors can include mark prices. When Classic opens a trade-only file it can draw a mark line from trade prices. Cutting that chart can save the reconstructed line as mark data. A visible line or a nonempty mark series alone does not establish its origin.
 
-A saved Moonbot deal file can contain ticker prices, mark prices, best bid and ask snapshots, liquidations, open interest, MM orders and mini-candles. Availability varies by recording. Missing quotes are modeled from trades. Omit missing series. Zero prices are invalid.
-
-**A successful run can skip a filter.** Until a futures market has a mark price, the filter for `MarkPriceMin` and `MarkPriceMax` cannot block an entry. When checked, it adds an `incomplete data` note to the summary. Substituting trade prices for marks would hide that warning and change the filter's input.
+A saved Moonbot deal file can contain ticker prices, mark prices, best bid and ask snapshots, liquidations, open interest, MM orders and mini-candles. Availability varies by recording. See [which extra data to send](#which-extra-data-to-send) for what the model estimates, which checks it skips and when it rejects a run.
 
 ### From a MoonTerminal report
 
@@ -35,7 +33,7 @@ For a local run, ask the core that saved the deal for `client.reports().request_
 
 Keep the sign of `row.qty`. Calling `quantity()` gives its absolute value and turns every sell into a buy. Use offset zero for these UTC rows. Omit empty price series and their segments. If the trade section is missing or empty, obtain a tape before running. The ticker is `last_price`. The separate `last_avg_price` line cannot stand in for the ticker, bid or ask.
 
-The chart response omits order book snapshots, liquidations, open interest and MM orders even if the core's file contains them. The optional mini-candles lack open and close prices. Use the original file for automatic [indicator history](#five-minute-history) or supply real five-minute candles separately.
+The chart response omits order book snapshots, liquidations, open interest and MM orders even if the core's file contains them. Funding and exchange deltas require separate data. The optional mini-candles lack open and close prices. Use the original file for automatic [indicator history](#five-minute-history) or supply real five-minute candles separately.
 
 ## Obtain the library
 
@@ -145,20 +143,68 @@ Add the following run flags. For a typical text run use **8** with seed zero. Th
 
 **Segment record.** Send tape ID u64, market number u16, source index u16, role u8, recording offset in minutes east of UTC i32, begin i64 and end i64. The tape ID is a caller-assigned label returned in events. The source index selects the supplied bytes. Keep the offset zero for raw rows. A `.bin` has no time zone marker. Use the offset of the timestamps in the file, usually the recording machine's local offset for a saved chart. Files converted from exchange archives use UTC. A cut from an existing chart keeps its clock. The strategy schedule has its own offset.
 
-| Role | Input |
-| --- | --- |
-| 0 | Primary trades, either a `.bin` or source kind 2 |
-| 1, 2, 3, 4 | Bid, ask, mark, ticker respectively, kind 3 |
-| 5 | Funding settlements, kind 3. Use the settlement time and the rate in percent (0.01 for 0.01%). Each timestamp defines a funding event. |
-| 6 | Open interest, kind 3. The current model reads the series but has no trading rule for it. |
-| 7, 8 | Liquidations, MM orders respectively, kind 2 |
-| 9, 10 | Exchange-wide one-hour and 24-hour deltas respectively, kind 3 |
+### Which extra data to send
 
-Supply ordered, non-overlapping segments per market and role. Their intervals include the beginning and exclude the end. Cover the warmup and trading interval with the primary series for every market. A quiet interval inside declared coverage is treated as time without trades. Do not declare a data outage as coverage.
+Check the filters, price adjustments and market sorting as well as the detector. After each run, check the [summary notes](#read-a-completed-run) for skipped filters, modeled prices and missing signals. Flag any gaps in the input even if the calculation succeeded.
 
-**Example.** For trades, mark and ticker in that order, send three sources of kinds `[2, 3, 3]`. The corresponding `(market, source, role)` triples are `(0, 0, 0)`, `(0, 1, 3)` and `(0, 2, 4)`. All three use the same market record. If you omit mark, ticker moves to source index 1 and keeps role 4. An explicit series takes precedence over its counterpart in a file. Supply bid and ask together if replacing the file's paired snapshots.
+The **source kind** selects the [row layout](#history). The **segment role** tells the calculator how to use the rows. Raw rows use UTC Unix milliseconds in chronological order, offset zero. Segment bounds use UTC Unix microseconds, beginning inclusive and end exclusive.
 
-For a BTC filter, add the BTC market and its own primary tape over the same interval. Set market mask 16 on BTC and add mask 1 if it is only a reference. Market masks are separate from run flags. For exchange-wide deltas, send one series per horizon. A single coin's price change cannot supply the whole exchange's delta.
+| Role | Kind | Input |
+| --- | --- | --- |
+| 0 | 1 or 2 | Moonbot `.bin` or public trades for each market, including background markets |
+| 1, 2 | 3 | Best bid (1) and best ask (2) prices in separate series |
+| 3 | 3 | Futures mark price |
+| 4 | 3 | Ticker midpoint, `prices.last_price` in a report chart |
+| 5 | 3 | One point per funding settlement, signed rate in percent |
+| 6 | 3 | Open interest. Safe to omit. The current model reads it but no trading rule uses it. |
+| 7 | 2 | Public liquidations, signed by the side of the liquidated position |
+| 8 | 2 | MM order groups for Activity, unit price in USD and signed coin quantity |
+| 9, 10 | 3 | Exchange-wide one-hour (9) and 24-hour (10) deltas in separate series, signed percentages |
+
+For each market and role, send ordered, non-overlapping segments. Role 0 must cover warmup and trading. A gap between its segments returns 422. Silence inside declared coverage counts as no trades, so exclude outages from the test. The calculator ignores raw rows before `warmup_us`.
+
+**Example.** For trades, mark and funding on one market use kinds `[2, 3, 3]` and `(market, source, role)` triples `(0, 0, 0)`, `(0, 1, 3)`, `(0, 2, 5)`. If a `.bin` already contains marks, use kinds `[1, 3]` and triples `(0, 0, 0)`, `(0, 1, 5)`. Supply funding and exchange deltas separately when needed.
+
+Explicit series override the file for the whole market and role, even across gaps. Supplying either bid or ask replaces the file's paired snapshots, so send both together. Omit unavailable series. Zero prices are invalid. A zero rate or delta is a real observation.
+
+#### Mark price and funding
+
+**Mark price.** On each mark update the calculator computes `(midpoint − mark) / midpoint × 100` when the ticker midpoint is available. This deviation feeds `MarkPriceMin`, `MarkPriceMax`, market sorting and price adjustments such as `MShotAddMarkDelta` and `AddMarkDelta`. Until the first mark, the adjustment is zero and the mark filter cannot block entry. When checked without a mark, it adds an `incomplete data` note. Substituting trade prices can hide this warning and change entries.
+
+The calculator values open positions at the last mark, using trades until the first mark. A long of one coin bought at 90 with a last trade at 89 and a mark of 96 shows +6 unrealized, or −1 without marks, before fees. If updates stop, the last mark still applies. A mark alone cannot fill an order.
+
+**Funding.** Send a settlement at +0.01% as `(settlement_ms, 0.01)`. Each timestamp creates a settlement, so sending rate forecasts would create extra trading windows. **The calculator does not credit or debit funding payments.**
+
+- `FundingBefore` uses the next scheduled time. With `FundingBefore=-60`, the filter blocks new entries during the minute before settlement. If trading ends at 07:59:50 UTC, include the 08:00 settlement and extend only the funding segment past 08:00. Ending that segment at 08:00 excludes the point and loses the pause.
+- `FundingAfter` and rate sorting use the last settlement delivered to the strategy. Include the previous payment in warmup and cover that time with trades. Without it the previous payment time and rate are unknown.
+- If neither time is available, the calculator skips the [funding window filter](params/01-filters-and-coins.md) and adds a note when it checks the filter.
+
+**Sorting.** If `MShotSortBy` uses `MarkPrice` or `Funding` and the value is missing, MoonShot ranks the market using zero. A dynamic list requiring a missing value skips its restriction.
+
+#### Quotes, ticker and depth
+
+- **Bid and ask** affect strategy prices and immediate execution. At submission a quote older than 50 ms is stale. A trade outside the spread can invalidate it sooner. Without a fresh quote the execution model uses nearby trades or waits for a price. Resting limit orders still need matching trades.
+- **Ticker** updates reference prices and smoothing for detectors such as MoonStrike. Without it the calculator models the midpoint from usable quotes or recent trades at the `TickerMS` cadence. It resumes modeling after three such intervals without a recorded update.
+- **Depth** is estimated even with bid and ask. For Walls, ChartWall and order book checks in Volumes the model uses volume traded at each price over the last 300 seconds. Include earlier trades for this window. A modeled wall cannot confirm the actual resting volume.
+
+#### Liquidations and Activity
+
+**Liquidations.** Send raw events separately from trades. A forced sell closing a long of two coins at 100 is `(time_ms, 100, +2)`. A liquidated short uses negative quantity. The calculator checks raw Binance liquidation prices against recent trades. It skips this check for events already in the file.
+
+Each futures market selected by Liquidations needs role 7 or a `.bin` of format version 12 or later. Missing both returns 422. An empty section or an explicitly empty role 7 series means zero recorded events. Use an empty series only for a period known to have none.
+
+**Activity.** Supply recorded groups on the market being tested. A group of five coins bought at USD 100 each gives the row `(time_ms, 100, +5)`. A sell uses negative quantity. The first recorded group stops reconstruction for that market, even if the series later goes silent.
+
+Without groups the model reconstructs them from trades on Binance spot, Bybit, OKX and Hyperliquid. For linear Binance futures, reconstruction requires the matching Binance spot tape. Add it as a background market (mask 1). For example, `1000PEPEUSDT` can use `PEPEUSDT`. Without a supported source, Activity has no groups to trigger on. The summary identifies reconstruction or a missing source.
+
+#### Other markets and earlier history
+
+- **BTC.** Supply one BTC market with market mask 16 and its own trades. Add market mask 1 if it is only a reference. Keep these bits separate from the run flags. Without a BTC reference, BTC delta filters can be skipped and BTC adjustments use zero. An EMA formula using `BTC(...)` returns 422 without a marked market.
+- **Exchange deltas.** For `Delta_Market_*` filters or modifiers such as `MStrikeAddMarketDelta`, send one series per needed horizon (9 or 10) on a single market. They apply to all markets. Use `-2.5` for −2.5%. Until a horizon has a value its range filter is skipped and its contribution to adjustments is zero. A BTC tape cannot supply these deltas.
+- **`MAvg(...)`.** Supply comparison markets with mask 1 if used only for reference. The average covers supplied markets matching the first trading market's venue and spot or futures type. The summary reports the count. Omitting markets can change the average.
+- **Indicators.** Supply [earlier candles](#five-minute-history) or enough warmup trades. With short history a volume or delta lower bound can be skipped while an upper bound still blocks entry. A missing `CustomEMA` value makes its condition group fail. Other groups can still pass.
+- **`Arb(...)`.** V1 cannot supply cross-exchange prices to this formula, even with a second venue or a recorded arbitrage snapshot.
+- **Manual, Alerts, Watcher and NewListing.** Supply [external events](#external-events). Without the corresponding actions, figures, watched fills or listings these signals never occur. The summary notes missing scenarios.
 
 ### Global options
 
@@ -257,4 +303,4 @@ For an order line, draw changes at **placed, moved and cancelled**. A fill betwe
 
 Check the notes for missing inputs, skipped parameters and modeled quotes. A trade-only recording cannot reveal queue position or exact resting volume. The model can estimate book levels from earlier traded volume. It does not simulate venue refusals, bans or API quotas. Leverage affects margin reservation. Forced liquidation, changing cross-margin equity and a venue-provided liquidation threshold are outside the model. Spot inventory for selling existing coins short is unavailable in v1.
 
-Combo, Top Market, Telegram and UDP strategies are excluded. Manual, Alerts, Watcher and NewListing need the corresponding external events. Liquidations needs liquidation data. A signal on one symbol may depend on another market's key or funds. Compare a linked set in one run and inspect both the events and the ending positions before drawing conclusions.
+Combo, Top Market, Telegram and UDP strategies are excluded. A signal on one symbol may depend on another market's key or funds. Compare a linked set in one run and inspect both the events and the ending positions before drawing conclusions.
