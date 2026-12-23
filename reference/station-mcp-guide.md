@@ -76,6 +76,8 @@ These calls need the same read grant as the other reads. They do not change a co
 
 Every mutation uses `action_preview` followed by `action_apply`. The preview contains the core, concrete change, relevant current state and a short-lived preview ID. Explain the resulting behavior and use the user's actual authorization; reading a strategy is not permission to enable trading.
 
+Before `action_apply` for `order_place`, check `core_emulator` and `strategy_emulator`. If either is true, Classic can raise the requested `balance_amount` to **1.5 times the market's minimum lot value** before rounding. [Check the size](#orders) and explain any increase. If the user sets a maximum order value, apply only if you can verify that the order will stay within it.
+
 `action_apply` accepts that preview ID. Applying the same ID again returns the existing operation rather than submitting the command twice. A changed or reconnected core can invalidate the preview. Read the state again before preparing another one.
 
 Use `operation_get` after applying. Distinguish:
@@ -141,9 +143,15 @@ After submission, use the outcome above for the Station you are connected to. A 
 
 Read the core's orders and `market_read` for the exact market name. Separate an entry/exit target price from exchange-reported price, remaining quantity and fill state. A strategy or order UID has meaning only together with its core ID. For a [Compact core](compact-mode.md), a missing market may be outside its loaded catalog. Verify the spelling and checked whitelists on that core.
 
-For `order_place`, `balance_amount` is an amount in the account's balance or settlement currency. It is not the base-asset quantity. For linear futures it is not margin and is not multiplied by leverage. On inverse contracts, use the market's settlement currency and contract size. Read the preview's currency, effective amount and quantity estimate.
+For `order_place`, specify `balance_amount` in the account's balance or settlement currency. On linear futures this is the requested order value before rounding. Leverage affects the margin required. On inverse contracts, use the market's settlement currency and contract size.
 
-A selected non-Manual strategy with a positive `OrderSize` can override the supplied amount. The preview identifies this. The kernel applies exchange-specific rounding, minimum order size, available funds and position limits; an estimate is not a guaranteed executed quantity. Do not silently increase a user's risk to satisfy a minimum.
+A selected non-Manual strategy with a positive `OrderSize` can override the request. Check `size_source` in the preview. Available funds, position limits and market rules can still change the quantity. If `sizing.executable_upper_bound` is null, the preview gives no maximum.
+
+**Emulated entries on Binance USDT futures.** In Classic 7.77 A2, use `market_read` to estimate the minimum lot value as `max(min_notional, min_quantity × midpoint)`. If the entry amount is below **1.5 times that value**, Classic raises it to that threshold before rounding to `quantity_step`. Live orders skip this multiplier.
+
+For example, suppose `0GUSDT` has a minimum lot value of 5 USDT and a quantity step of 1. For 6 USDT at 0.058 without a strategy, `initial_order_quantity_estimate` is about 103.45. With sufficient funds, the emulator uses 5 × 1.5 = 7.50 USDT. Dividing by 0.058 and rounding gives **129 units worth 7.482 USDT**.
+
+After submission, check `deal.order.exchange_buy` in `operation_get` for a live entry. Compare `actual_price`, `quantity` and `quantity_remaining`. If all 129 units remain on the original order, nothing has filled.
 
 Leaving `strategy_id` absent requests no strategy on current kernels; older kernels may attach Manual. Check observed behavior when working with an older core. Setting leverage, enabling hedge mode, closing a position and switching Panic Sell are distinct actions with different effects.
 
