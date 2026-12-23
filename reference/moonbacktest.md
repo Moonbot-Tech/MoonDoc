@@ -2,9 +2,40 @@
 
 MoonBacktest runs a set of Moonbot strategies against recorded markets, with one simulated account, shared trigger keys and a common clock. The result contains a portfolio summary, deals and timestamped events for a chart. A local run needs market data, strategy settings and account assumptions. It works offline once the library is installed.
 
-**[Run the Rust example](../examples/integrations/moonbacktest-rust/)** to compare two MoonStrike thresholds on the same four prints or load your own strategy file and recording.
+**[Run the Rust example](../examples/integrations/moonbacktest-rust/)** to compare two MoonStrike thresholds on the same four trades or load your own strategy file and recording. For your own data, first [choose the input](#choose-the-input) and check which market series the strategy needs.
 
 For a calculation on a connected core, see [MoonProto's remote backtest API](https://github.com/Moonbot-Tech/MoonProto/blob/main/docs/engine_api.md#backtests-on-the-core). For the real-time player in Classic, see [testing and debugging](../concepts/08-testing-debugging-and-analytics.md).
+
+## Choose the input
+
+Start with the public trades for each market. A trade in the tape can fill a simulated order. A deal in a report describes what the bot bought and sold. Feeding the bot's own deals back as the market tape would change both signals and fills.
+
+| What you have | What to send |
+| --- | --- |
+| A Moonbot `.bin` file | Send the file bytes unchanged as source kind 1, role 0. The library reads the recorded series from the file. |
+| A table of exchange trades | Pack the rows as kind 2, role 0. Add the available [auxiliary series](#markets-and-tapes) separately. You can skip the `.bin` conversion. |
+| A saved trade chart requested by MoonTerminal | [Map the chart sections](#from-a-moonterminal-report) to trades and prices. |
+| A closed deal whose file is on a connected core | Use `BacktestInput::Report(uid)` on that core to read the full recording there. A local DLL cannot resolve a report UID. |
+
+**Check the recording's origin.** The Classic BackTest converter builds a `.bin` from exchange trades. For example, the Binance converter reads aggregate trades. It has no historical bid, ask or mark price series to save. A cut made with Scissors can include mark prices. When Classic opens a trade-only file it can draw a mark line from trade prices. Cutting that chart can save the reconstructed line as mark data. A visible line or a nonempty mark series alone does not establish its origin.
+
+A saved Moonbot deal file can contain ticker prices, mark prices, best bid and ask snapshots, liquidations, open interest, MM orders and mini-candles. Availability varies by recording. Missing quotes are modeled from trades. Omit missing series. Zero prices are invalid.
+
+**A successful run can skip a filter.** Until a futures market has a mark price, the filter for `MarkPriceMin` and `MarkPriceMax` cannot block an entry. When checked, it adds an `incomplete data` note to the summary. Substituting trade prices for marks would hide that warning and change the filter's input.
+
+### From a MoonTerminal report
+
+For a local run, ask the core that saved the deal for `client.reports().request_chart(report_uid, ReportChartSections::TRADES | ReportChartSections::PRICES)`. Read the [ReportChart](https://github.com/Moonbot-Tech/MoonProto/blob/main/src/state/report_chart.rs) from the ticket. The report row alone has no market tape.
+
+| Chart data | Source kind | Segment role | Row in the local request |
+| --- | ---: | ---: | --- |
+| `trades` | 2 | 0 | `(row.unix_millis() as f64, row.price, row.qty)` |
+| `prices.mark_price` | 3 | 3 | `(point.time.unix_millis() as f64, point.price)` |
+| `prices.last_price` | 3 | 4 | `(point.time.unix_millis() as f64, point.price)` |
+
+Keep the sign of `row.qty`. Calling `quantity()` gives its absolute value and turns every sell into a buy. Use offset zero for these UTC rows. Omit empty price series and their segments. If the trade section is missing or empty, obtain a tape before running. The ticker is `last_price`. The separate `last_avg_price` line cannot stand in for the ticker, bid or ask.
+
+The chart response omits order book snapshots, liquidations, open interest and MM orders even if the core's file contains them. The optional mini-candles lack open and close prices. Use the original file for automatic [indicator history](#five-minute-history) or supply real five-minute candles separately.
 
 ## Obtain the library
 
@@ -57,7 +88,9 @@ Choose one of two local inputs. Start with a mode u8.
 | 2 | Consecutive 16-byte rows of UTC Unix milliseconds f64, price f32 and signed quantity f32. Positive means buy. |
 | 3 | Consecutive 12-byte rows of UTC Unix milliseconds f64 and value f32 |
 
-Keep the original order of prints with equal times. A recording can contain additional series. Raw prints alone cannot reconstruct the historical order book.
+For trades, use the aggressor's side. A buy of 2 at 100 is `(time_ms, 100, +2)`. A sell is `(time_ms, 100, -2)`. For a buyer-maker flag, true means the buyer was resting and the seller was the aggressor, so the quantity is negative. Use positive prices and nonzero quantities in the market's quantity units. Preserve the original order of trades sharing a timestamp when sorting by time.
+
+**Long recordings.** A local Start must fit in 2,147,483,647 bytes including the header, settings and all sources. Budget 16 bytes per raw trade and 12 per scalar point, or use the actual file lengths for `.bin`. For example, 100 million raw trades take 1.6 GB before other inputs. Splitting one request into more segments does not reduce its size. Separate runs start with fresh balances, positions, orders and trigger keys, even with Reuse. For a continuous test, keep the entire interval in one Start.
 
 ## Conditions in wire order
 
@@ -66,10 +99,11 @@ Keep the original order of prints with equal times. A recording can contain addi
 | Clock | seed u64, warmup start i64, trading start i64, end i64, run flags u32, schedule offset in minutes east of UTC i32 |
 | Account | initial balance f64, maker fee f64, taker fee f64. Fees are fractions of turnover. |
 | Latency | Four pairs of min u32 and max u32 in microseconds, in order for market data, command to exchange, reply and private fill notification |
-| Strategies | [Strategy payload](#strategy-payload), active count u16, that many strategy IDs u64 |
+| Strategies | [Strategy payload](#strategy-payload), active count u16, that many strategy IDs u64. Mask 16 replaces this block with [variants](#compare-variants-in-one-run). |
 | Markets | Market count u16 (1–8192), then [market records](#markets-and-tapes) |
 | Tapes | Segment count u16, then [segment records](#markets-and-tapes) |
 | Global settings | Option count u16, then that many pairs of name string and value string |
+| Five-minute history, mask 32 only | [One candle count and its rows per market](#five-minute-history) |
 | Optional scenario | Zero or more [external events](#external-events) until end of request |
 
 Clock, segment and result timestamps are UTC Unix **microseconds**. Raw source rows use **milliseconds**. Warmup updates indicators before trading starts. Trading includes the start and excludes the end. A portfolio needs one request covering all participating markets.
@@ -79,9 +113,11 @@ Add the following run flags. For a typical text run use **8** with seed zero. Th
 | Mask | Effect |
 | --- | --- |
 | 1 | Omit detailed events. Keep the summary and deals. |
-| 2 | Apply the first latency pair to prints as well. Otherwise print latency follows the venue and market type. For prints already stamped at receipt, set this bit and use zero market delay. |
+| 2 | Apply the first latency pair to trades as well. Otherwise trade latency follows the venue and market type. For trades already stamped at receipt, set this bit and use zero market delay. |
 | 4 | Fixed phase for comparisons. The first shared cycle occurs 250 ms after warmup starts. Use the supplied seed literally. |
 | 8 | Read strategy text with the built-in defaults. Without this bit use the binary profile. |
+| 16 | Compare independent strategy variants on the same history. Changes both the strategy block and the result layout. |
+| 32 | Supply closed five-minute candles before warmup. |
 
 ### Strategy payload
 
@@ -107,17 +143,22 @@ Add the following run flags. For a typical text run use **8** with seed zero. Th
 | 16 | BTC reference |
 | 32 | Isolated margin |
 
-**Segment record.** Send tape ID u64, market number u16, source index u16, role u8, recording offset in minutes east of UTC i32, begin i64 and end i64. The tape ID is a caller-assigned label returned in events. The source index selects the supplied bytes. Keep the offset zero for raw rows. A `.bin` has no time zone marker. Use the recording machine's local offset for a saved chart or a cut from Classic. Files converted from exchange archives use UTC.
+**Segment record.** Send tape ID u64, market number u16, source index u16, role u8, recording offset in minutes east of UTC i32, begin i64 and end i64. The tape ID is a caller-assigned label returned in events. The source index selects the supplied bytes. Keep the offset zero for raw rows. A `.bin` has no time zone marker. Use the offset of the timestamps in the file, usually the recording machine's local offset for a saved chart. Files converted from exchange archives use UTC. A cut from an existing chart keeps its clock. The strategy schedule has its own offset.
 
 | Role | Input |
 | --- | --- |
-| 0 | Primary prints, either a `.bin` or source kind 2 |
+| 0 | Primary trades, either a `.bin` or source kind 2 |
 | 1, 2, 3, 4 | Bid, ask, mark, ticker respectively, kind 3 |
-| 5, 6 | Funding, open interest respectively, kind 3 |
+| 5 | Funding settlements, kind 3. Use the settlement time and the rate in percent (0.01 for 0.01%). Each timestamp defines a funding event. |
+| 6 | Open interest, kind 3. The current model reads the series but has no trading rule for it. |
 | 7, 8 | Liquidations, MM orders respectively, kind 2 |
-| 9, 10 | Exchange delta and 24-hour exchange delta respectively, kind 3 |
+| 9, 10 | Exchange-wide one-hour and 24-hour deltas respectively, kind 3 |
 
-Supply ordered, non-overlapping segments per market and role. Their intervals include the beginning and exclude the end. Cover the warmup and trading interval with the primary series for every market. A quiet interval inside declared coverage is treated as time without prints. Do not declare a data outage as coverage.
+Supply ordered, non-overlapping segments per market and role. Their intervals include the beginning and exclude the end. Cover the warmup and trading interval with the primary series for every market. A quiet interval inside declared coverage is treated as time without trades. Do not declare a data outage as coverage.
+
+**Example.** For trades, mark and ticker in that order, send three sources of kinds `[2, 3, 3]`. The corresponding `(market, source, role)` triples are `(0, 0, 0)`, `(0, 1, 3)` and `(0, 2, 4)`. All three use the same market record. If you omit mark, ticker moves to source index 1 and keeps role 4. An explicit series takes precedence over its counterpart in a file. Supply bid and ask together if replacing the file's paired snapshots.
+
+For a BTC filter, add the BTC market and its own primary tape over the same interval. Set market mask 16 on BTC and add mask 1 if it is only a reference. Market masks are separate from run flags. For exchange-wide deltas, send one series per horizon. A single coin's price change cannot supply the whole exchange's delta.
 
 ### Global options
 
@@ -132,9 +173,36 @@ A count of zero selects the model defaults. To match a specific profile, supply 
 
 `CoinsBlackList` is comma-separated. `USDPrice` converts account units to USD. Omitted order limits impose no corresponding cap. `TickerMS` defaults to 2000 milliseconds. `JoinSellKind` accepts None, FixPrice and FixProfit. See the [settings reference](settings/README.md) for trading effects.
 
+To match a live profile, copy its effective `DeltasByTrades` and `SellAutoMove` settings. The first can change a delta used to price an entry. The second can move the exit using the order book. A trade-only tape still requires a book estimate. Also check market type, price and quantity steps, fees and the other strategies competing for the same balance.
+
+### Five-minute history
+
+Use run mask 32 when you have earlier candles for indicators and a shorter trade tape. For each market in market order, including background markets, send a count u16 from 0 to 500 followed by that many packed 28-byte rows. Use zero for a market without candles. Send this block again on Reuse.
+
+| Field | Format |
+| --- | --- |
+| Candle open time | UTC Unix **milliseconds**, i64 |
+| Open, high, low, close, quote volume | Five f32 values in this order |
+
+Send closed, non-overlapping candles oldest first. Each must end at or before `warmup_us`. For a warmup starting at 12:03 UTC the latest eligible candle opens at 11:55. The 12:00 candle still has two minutes to run. An hour takes 12 candles and a day takes 288.
+
+If the tape starts when trading begins, set `warmup_us = start_us`. For short windows that depend on individual trades, supply earlier trades and set `warmup_us < start_us`. Candles seed indicators without creating trades. With no explicit candles for a market the calculator can group older mini-candles from the initial `.bin`. It uses the high as the open and the low as the close for those groups.
+
+### Compare variants in one run
+
+Use run mask 16 to compare settings on one tape. Each variant has its own balance, positions, trigger keys and penalties. Strategies inside one variant share an account. To test two strategies that trade together, include both in the same variant.
+
+1. In binary mode send the schema blob once. In text mode omit the schema.
+2. Send the variant count u16 (1–4096). For each variant send a snapshot blob or strategy text blob, then its active count u16 and the active IDs u64. For text, zero selects the checked blocks in that variant.
+3. Write markets, segments, options, any five-minute history and any scenario once. For two text variants with candles the combined run flags are `8 + 16 + 32 = 56`.
+
+Get still returns state 1 and three blobs. The first blob starts with result count u32. For each variant in request order read status u32. Zero is followed by the three length-prefixed blobs of a [single run](#read-a-completed-run). A nonzero status is followed by one error string. The two remaining outer blobs are empty. Check for a whole-request error before decoding variants.
+
+For a large comparison, add mask 1 to omit events. Rerun a selected variant with Reuse and events enabled to see its orders. For repeatable comparisons keep the same seed and mask 4 from the first run.
+
 ### External events
 
-For ordinary recorded trading, end the request after the options. To supply user actions or external signals, append records in time order with no total count. Each has timestamp i64, market number u16, strategy ID u64, body length u16 and body bytes. The strategy type selects the body.
+With no external events, end the request after global settings or the five-minute history if present. To supply user actions or external signals, append records in time order with no total count. Each has timestamp i64, market number u16, strategy ID u64, body length u16 and body bytes. The strategy type selects the body.
 
 - **Manual.** Action u8 and nonzero entry ID u64. For new entry (1), append side u8 (0 long, 1 short), price f64 and order size f64. Zero price asks the strategy to calculate it. For a conditional entry (2), append side u8, trigger price f64, offset percent f64 and size f64. Use a new ID for each entry within the strategy.
 - **Manual changes.** Actions 3–10 refer to an existing entry. Append a one-based leg u8, with zero for all. Move entry (3), move take profit (5) and move stop (6) take a price f64. Panic Sell (7) takes an on/off byte. Split (9) takes a count u8 from 2 through 20. Cancel entry (4), merge (8) and sell a SplitPiece (10) end after the leg.
@@ -151,7 +219,7 @@ After the Get state byte 1, read three blobs in order. Save the input's market a
 | Types | Fields |
 | --- | --- |
 | u8, u64, i64, i64 | format version (1), seed, trading start, end |
-| 3 × u64 | exchange prints processed, deal count, event count |
+| 3 × u64 | exchange trades processed, deal count, event count |
 | 8 × f64 | initial balance, free balance, reserved, realized net, unrealized, fees, final equity, maximum drawdown in account currency |
 | 3 × u32 | outstanding orders, open positions, commands in flight |
 | string, u16, strings | model and source versions, number of notes, that many notes |
@@ -187,6 +255,6 @@ For an order line, draw changes at **placed, moved and cancelled**. A fill betwe
 
 ## What the result can tell you
 
-Check the notes for missing inputs, skipped parameters and modeled quotes. A print-only recording cannot reveal queue position or exact resting volume. The model can estimate book levels from earlier traded volume. It does not simulate venue refusals, bans or API quotas. Leverage affects margin reservation. Forced liquidation, changing cross-margin equity and a venue-provided liquidation threshold are outside the model. Spot inventory for selling existing coins short is unavailable in v1.
+Check the notes for missing inputs, skipped parameters and modeled quotes. A trade-only recording cannot reveal queue position or exact resting volume. The model can estimate book levels from earlier traded volume. It does not simulate venue refusals, bans or API quotas. Leverage affects margin reservation. Forced liquidation, changing cross-margin equity and a venue-provided liquidation threshold are outside the model. Spot inventory for selling existing coins short is unavailable in v1.
 
 Combo, Top Market, Telegram and UDP strategies are excluded. Manual, Alerts, Watcher and NewListing need the corresponding external events. Liquidations needs liquidation data. A signal on one symbol may depend on another market's key or funds. Compare a linked set in one run and inspect both the events and the ending positions before drawing conclusions.

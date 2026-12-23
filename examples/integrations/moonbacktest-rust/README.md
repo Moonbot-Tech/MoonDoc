@@ -20,7 +20,7 @@ cargo run --locked -- C:\MoonBacktest\MoonBacktest.dll
 cargo run --locked -- ./libMoonBacktest.so
 ```
 
-The first build fetches the crates listed in `Cargo.lock`. The included tape moves from 100 to 90, then to 89 and back to 100 within 350 ms. This test fixes the seed, clock phase and print delay, isolates the depth threshold from unrelated filters and sets trading fees to zero.
+The first build fetches the crates listed in `Cargo.lock`. The included tape moves from 100 to 90, then to 89 and back to 100 within 350 ms. This test fixes the seed, clock phase and trade delay, isolates the depth threshold from unrelated filters and sets trading fees to zero.
 
 | Depth | Expected result |
 | --- | --- |
@@ -47,6 +47,25 @@ cargo run --locked -- ./libMoonBacktest.so ./strategies.txt ./ETH.bin Binance ET
 - File runs use randomized timing. The CLI prints the summary, up to five deals and five key events, and all notes. The returned report contains the complete deal and event lists.
 
 ## Reuse the client
+
+The file command accepts a Moonbot `.bin`. For raw trades or a [MoonTerminal report chart](../../../reference/moonbacktest.md#from-a-moonterminal-report), use the library target. The four-trade demo already builds `Source::Trades(&ticks)`.
+
+To try a futures market with a second series, change the market's `flags: 8` to `flags: 10` (futures and in-place amendments). In [main.rs](src/main.rs) replace the line starting with `let (first_id, first)` with this block and run the demo without file arguments. The two illustrative mark prices use UTC milliseconds. The segment bounds use UTC microseconds.
+
+```rust
+let marks = [(ms, 100.0_f32), (ms + 320.0, 99.5)];
+let sources = [source, Source::Prices(&marks)];
+let segments = [
+    Segment { tape_id: 101, market: 0, source: 0, role: 0, offset_minutes: 0,
+              begin_us: settings.warmup_us, end_us: settings.end_us },
+    Segment { tape_id: 102, market: 0, source: 1, role: 3, offset_minutes: 0,
+              begin_us: settings.warmup_us, end_us: settings.end_us },
+];
+settings.segments = &segments;
+let (first_id, first) = run(&mut session, History::Sources(&sources), &settings)?;
+```
+
+For your own data replace both arrays with recorded rows and adjust the interval. With trades alone, keep just the first source and segment. The sample client handles one strategy set per Start. [Five-minute history](../../../reference/moonbacktest.md#five-minute-history) and [batches](../../../reference/moonbacktest.md#compare-variants-in-one-run) require additional encoding and, for a batch, a different result decoder.
 
 The library target can be added as a Cargo path dependency named `moonbacktest`. [Session](src/lib.rs) owns the native context and closes it before unloading the library. Create it on a worker thread, call `start`, then `poll` until completion. After `stop`, keep polling for the final outcome. The console polling loop belongs to the example.
 
