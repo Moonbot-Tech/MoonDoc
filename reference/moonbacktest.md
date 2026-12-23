@@ -70,6 +70,7 @@ Every request starts with `version u8 = 1`, `operation u8` and a private 16-byte
 | 1 · Start | History followed by conditions | Empty. The run has been accepted. |
 | 2 · Get | Empty | State u8. 0 is followed by progress u16 in hundredths of a percent. 1 is followed by the result. 2 means cancelled. |
 | 3 · Stop | Empty | Empty. Poll Get for the final state because completion can race with cancellation. |
+| 4 · Warmup (optional local query) | Run flags, market flags and strategies | [History recommendation](#plan-the-warmup) immediately, without Get. |
 
 One calculation can run at a time per context. Poll about once a second while running. Get returns the existing result without recalculating it.
 
@@ -87,6 +88,8 @@ Choose one of two local inputs. Start with a mode u8.
 | 3 | Consecutive 12-byte rows of UTC Unix milliseconds f64 and value f32 |
 
 For trades, use the aggressor's side. A buy of 2 at 100 is `(time_ms, 100, +2)`. A sell is `(time_ms, 100, -2)`. For a buyer-maker flag, true means the buyer was resting and the seller was the aggressor, so the quantity is negative. Use positive prices and nonzero quantities in the market's quantity units. Preserve the original order of trades sharing a timestamp when sorting by time.
+
+**Several days in one run.** For two consecutive UTC days on the same market, send each daily file as its own source in one Start. Use the same market number and role 0 for both [segments](#markets-and-tapes). Set the first segment's exclusive end and the second segment's start to the same midnight. A resting order can fill the following day. Include [warmup](#plan-the-warmup) before the first trading day and preserve coverage on every market, including any BTC reference. Test isolated clips around previous trades separately. Candles between clips cannot tell you whether a resting order filled.
 
 **Long recordings.** A local Start must fit in 2,147,483,647 bytes including the header, settings and all sources. Budget 16 bytes per raw trade and 12 per scalar point, or use the actual file lengths for `.bin`. For example, 100 million raw trades take 1.6 GB before other inputs. Splitting one request into more segments does not reduce its size. Separate runs start with fresh balances, positions, orders and trigger keys, even with Reuse. For a continuous test, keep the entire interval in one Start.
 
@@ -221,6 +224,24 @@ A count of zero selects the model defaults. To match a specific profile, supply 
 
 To match a live profile, copy its effective `DeltasByTrades` and `SellAutoMove` settings. The first can change a delta used to price an entry. The second can move the exit using the order book. A trade-only tape still requires a book estimate. Also check market type, price and quantity steps, fees and the other strategies competing for the same balance.
 
+### Plan the warmup
+
+**Availability.** Build `20261223014642` already accepts earlier trades and [five-minute candles](#five-minute-history). It returns 400 `Trailing backtest data` for a correctly formed operation 4 request. On that build choose the warmup manually. Check the installed build before treating a 400 response as a compatibility issue.
+
+**Optional local query.** Before downloading trades, a client can ask a library that supports operation 4 how much history to fetch. Use the usual header with a nonzero ID, followed by run flags u32, trading market flags u8 (mask 2 selects futures defaults for text) and the complete Strategies block from Start, including active IDs. Masks 8 and 16 work as in Start. Send no history or other settings. The query keeps the last run available for Get and Reuse. MoonProto does not forward this operation.
+
+Read the 15-byte reply in order. The recommendation covers all selected strategies across all variants.
+
+| Field | Meaning |
+| --- | --- |
+| u32 | Seconds of trades before trading starts. Allow at least ten minutes for short indicators and modeled depth. |
+| u16 | Closed five-minute candles per market before those trades. Supply them with mask 32. |
+| u32 | Alternative duration in seconds of trades alone if candles are unavailable. |
+| u32 | Additional minimum trade count for a count-based BV/SV window. Check each traded market. |
+| u8 | Mask 1 requests a BTC reference. Mask 2 means a window exceeds the 500-candle history and may remain incomplete. |
+
+Keep the trading start fixed. Subtract the chosen duration from it to get `warmup_us` and cover the same period on every market. For example, a standalone `BTC(5m,1)` condition can require 18 earlier five-minute candles plus 600 seconds of trades, or 5700 seconds of trades alone. The minute series must be ready as a whole. Check the result notes for missing data even after following the recommendation.
+
 ### Five-minute history
 
 Use run mask 32 when you have earlier candles for indicators and a shorter trade tape. For each market in market order, including background markets, send a count u16 from 0 to 500 followed by that many packed 28-byte rows. Use zero for a market without candles. Send this block again on Reuse.
@@ -230,7 +251,7 @@ Use run mask 32 when you have earlier candles for indicators and a shorter trade
 | Candle open time | UTC Unix **milliseconds**, i64 |
 | Open, high, low, close, quote volume | Five f32 values in this order |
 
-Send closed, non-overlapping candles oldest first. Each must end at or before `warmup_us`. For a warmup starting at 12:03 UTC the latest eligible candle opens at 11:55. The 12:00 candle still has two minutes to run. An hour takes 12 candles and a day takes 288.
+Send closed, non-overlapping candles oldest first. Each must end at or before `warmup_us`. For a warmup starting at 12:03 UTC the latest eligible candle opens at 11:55. The 12:00 candle still has two minutes to run. For the 1h, 3h and 24h price range filters allow 12, 48 and 300 consecutive candles respectively. MoonBot includes candles whose age in whole hours is at most 3 or 24 for the latter two filters. The 288 candles that cover daily volume can still leave the 24h minimum range filter inactive at the start.
 
 If the tape starts when trading begins, set `warmup_us = start_us`. For short windows that depend on individual trades, supply earlier trades and set `warmup_us < start_us`. Candles seed indicators without creating trades. With no explicit candles for a market the calculator can group older mini-candles from the initial `.bin`. It uses the high as the open and the low as the close for those groups.
 
