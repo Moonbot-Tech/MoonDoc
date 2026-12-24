@@ -324,4 +324,6 @@ For an order line, draw changes at **placed, moved and cancelled**. A fill betwe
 
 Check the notes for missing inputs, skipped parameters and modeled quotes. A trade-only recording cannot reveal queue position or exact resting volume. The model can estimate book levels from earlier traded volume. It does not simulate venue refusals, bans or API quotas. Leverage affects margin reservation. Forced liquidation, changing cross-margin equity and a venue-provided liquidation threshold are outside the model. Spot inventory for selling existing coins short is unavailable in v1.
 
+**Market orders during a sharp move.** The trade tape and mark price cannot tell you which price limits the exchange enforced for an instrument when the order arrived. MoonBacktest assumes the entire remaining quantity fills once a price is available. In live trading, the exchange may have filled only part of the order or cancelled it entirely. Closing the rest with a limit order can change both the exit time and the average price.
+
 Combo, Top Market, Telegram and UDP strategies are excluded. A signal on one symbol may depend on another market's key or funds. Compare a linked set in one run and inspect both the events and the ending positions before drawing conclusions.
