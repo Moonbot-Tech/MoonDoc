@@ -6,6 +6,8 @@ MoonBacktest runs a set of Moonbot strategies against recorded markets, with one
 
 For a calculation on a connected core, see [MoonProto's remote backtest API](https://github.com/Moonbot-Tech/MoonProto/blob/main/docs/engine_api.md#backtests-on-the-core). To use the library from Classic 7.77 A2 without writing code, see [Calculate and Play](../concepts/08-testing-debugging-and-analytics.md#classic-backtest).
 
+This page covers build `20261224191211` for both platforms. It includes [MiniSpread](#minispread), [file paths for large histories](#large-histories-on-disk), [MoonShot replay](#replay-a-moonshot-entry) and [optional deal fields](#optional-deal-fields). Check the installed build before using these features. The ABI version remains 1.
+
 ## Choose the input
 
 Start with the public trades for each market. A trade in the tape can fill a simulated order. A deal in a report describes what the bot bought and sold. Feeding the bot's own deals back as the market tape would change both signals and fills.
@@ -13,6 +15,7 @@ Start with the public trades for each market. A trade in the tape can fill a sim
 | What you have | What to send |
 | --- | --- |
 | A Moonbot `.bin` file | Send the file bytes unchanged as source kind 1, role 0. The library reads the recorded series from the file. |
+| Local recordings too large for one request | Use [history mode 3](#large-histories-on-disk) to read prepared files in blocks. |
 | A table of exchange trades | Pack the rows as kind 2, role 0. Add the available [auxiliary series](#which-extra-data-to-send) separately. You can skip the `.bin` conversion. |
 | A saved trade chart requested by MoonTerminal | [Map the chart sections](#from-a-moonterminal-report) to trades and prices. |
 | A closed deal whose file is on a connected core | Use `BacktestInput::Report(uid)` on that core to read the full recording there. A local DLL cannot resolve a report UID. |
@@ -55,7 +58,7 @@ Both exports use the C calling convention. The return type and parameters below 
 | `MoonBacktestLocalV1` | signed 32-bit status | `void **context, const void *request, int32_t length, const void **reply, int32_t *written` |
 | `MoonBacktestCloseV1` | void | `void *context` |
 
-Initialize the context pointer to null. Pass its address on every call and serialize calls on that context. Start copies the input and schedules a calculation. Copy the `written` reply bytes before the next call. The library owns that memory. A zero length permits a null pointer. Close the context once, even after an error. Closing waits for the worker. Keep large Start calls and Close off the UI thread.
+Initialize the context pointer to null. Pass its address on every call and serialize calls on that context. Start copies the request and schedules a calculation. For file sources it copies the paths and reads the files during calculation. Copy the `written` reply bytes before the next call. The library owns that memory. A zero length permits a null pointer. Close the context once, even after an error. Closing waits for the worker. Keep large Start calls and Close off the UI thread.
 
 Status zero means the call succeeded. A nonzero status carries a UTF-8 error description when available. Errors can also arrive during Get. Typical codes are 400 for malformed input, 404 for an expired run, 409 for a duplicate ID, 413 for excessive size, 422 for invalid settings, 429 for a busy context and 500 for an internal error. Local buffers use signed 32-bit lengths and are subject to available memory. The 64 MiB Wide transport limit applies to the remote route.
 
@@ -76,12 +79,13 @@ One calculation can run at a time per context. Poll about once a second while ru
 
 ### History
 
-Choose one of two local inputs. Start with a mode u8.
+Choose one local input. Start with a mode u8.
 
 - **0 · New data.** Send source count u16 (1–8192), then a kind u8 and a blob per source. Index sources from zero.
 - **1 · Reuse.** Send the previous run's 16-byte ID. The new run uses the latest accepted history with fresh trading state and the new conditions. The previous result remains readable until another Start replaces it.
+- **3 · Local files.** Send source count u16 (1–8192), then a kind u8 and an absolute path string per source. Index sources from zero. See [large histories](#large-histories-on-disk).
 
-| Source kind | Blob |
+| Source kind | Contents of one blob or file |
 | --- | --- |
 | 1 | Contents of a Moonbot `.bin` recording |
 | 2 | Consecutive 16-byte rows of UTC Unix milliseconds f64, price f32 and signed quantity f32. Positive means buy. |
@@ -91,7 +95,31 @@ For trades, use the aggressor's side. A buy of 2 at 100 is `(time_ms, 100, +2)`.
 
 **Several days in one run.** For two consecutive UTC days on the same market, send each daily file as its own source in one Start. Use the same market number and role 0 for both [segments](#markets-and-tapes). Set the first segment's exclusive end and the second segment's start to the same midnight. A resting order can fill the following day. Include [warmup](#plan-the-warmup) before the first trading day and preserve coverage on every market, including any BTC reference. Test isolated clips around previous trades separately. Candles between clips cannot tell you whether a resting order filled.
 
-**Long recordings.** A local Start must fit in 2,147,483,647 bytes including the header, settings and all sources. Budget 16 bytes per raw trade and 12 per scalar point, or use the actual file lengths for `.bin`. For example, 100 million raw trades take 1.6 GB before other inputs. Splitting one request into more segments does not reduce its size. Separate runs start with fresh balances, positions, orders and trigger keys, even with Reuse. For a continuous test, keep the entire interval in one Start.
+### Large histories on disk
+
+The request and reply can each contain up to 2,147,483,647 bytes. With mode 0, 143 million raw trades would need 2,288,000,000 bytes before any settings. With mode 3, only the paths, framing and conditions count toward the request size. The library reads the recording in blocks. The reply limit still applies.
+
+Convert each exchange CSV to the packed rows above, without a header. Use one file per market and series or pass an existing Moonbot `.bin` unchanged. A ZIP or CSV file is not a valid source. Keep all files readable and unchanged until the final run using them finishes. Reuse can reopen the files. Supply paths you control locally. The core rejects mode 3 over MoonProto.
+
+For example, to send trades, mark prices and funding for the first market, append this history block after the run ID. Then append the [conditions](#conditions-in-wire-order). In the tape block, use `(market, source, role)` triples `(0, 0, 0)`, `(0, 1, 3)`, `(0, 2, 5)`.
+
+```python
+from pathlib import Path
+from struct import pack
+
+def file_history(sources):
+    block = bytearray(pack("<BH", 3, len(sources)))
+    for kind, path in sources:
+        name = str(Path(path).resolve()).encode("utf-8")
+        block += pack("<BH", kind, len(name)) + name
+    return block
+
+history = file_history([(2, "ETH.trades"), (3, "ETH.mark"), (3, "ETH.funding")])
+```
+
+For 500 markets with these three series, one file per series per market uses 1,500 sources. Separate monthly files for a year would exceed the 8,192-source limit. Concatenate consecutive raw rows for each series in time order, preserving all trades at equal timestamps. Keep structured `.bin` recordings separate. On Linux check the open-file limit of the calling process. For 1,500 simultaneous streams, a soft limit of 1,024 is too low.
+
+To screen markets independently, compare [variants](#compare-variants-in-one-run) per market with events off. Keep any BTC or other reference markets needed by the strategy. Test the selected set together on a separate period. For example, in a test with 500 simultaneous MoonStrike signals, `MaxActiveOrders=10` allowed ten entries. Group the resulting deals by market number and include open positions in the comparison.
 
 ## Conditions in wire order
 
@@ -119,6 +147,8 @@ Add the following run flags. For a typical text run use **8** with seed zero. Th
 | 8 | Read strategy text with the built-in defaults. Without this bit use the binary profile. |
 | 16 | Compare independent strategy variants on the same history. Changes both the strategy block and the result layout. |
 | 32 | Supply closed five-minute candles before warmup. |
+| 64 | Append [market indicators and LagTP](#optional-deal-fields) to each deal. |
+| 128 | Append the [reason for the last exit fill](#optional-deal-fields) to each deal. |
 
 ### Strategy payload
 
@@ -130,6 +160,42 @@ Add the following run flags. For a typical text run use **8** with seed zero. Th
 - A nonzero `FIntID` supplies the strategy ID. A missing or zero ID uses the block number starting at 1, including unchecked blocks. Keep IDs unique. For **active count 0**, run the checked strategies in file order. A nonempty list selects exactly those IDs in the supplied order, overriding the checkboxes. Include any referenced helper strategies in the payload even when they are outside the active list.
 
 **Binary mode, bit 8 clear.** Send two blobs, the raw-deflate MoonProto strategy schema and the raw-deflate strategy snapshot for that schema. [MoonProto's `snapshot.backtest_strategies(&rows)`](https://github.com/Moonbot-Tech/MoonProto/blob/main/src/commands/backtest.rs) returns both length-prefixed blobs together. Append the explicit, nonempty active ID list in execution order. Supply the initial balance separately. For comparisons, capture `snapshot.backtest_balance(market)` once after balance synchronization.
+
+### MiniSpread
+
+Use `SignalType=MiniSpread` in a [text strategy](#strategy-payload). A binary profile needs a schema that includes MiniSpread. The detector processes trades as the strategy receives them and groups them by exchange time in 10 ms intervals. Feed the original timestamps and within-millisecond trade order. A candle high and low cannot tell you whether the price returned.
+
+| Setting | What it controls |
+| --- | --- |
+| `MiniTimeFrame` | Time for the move and return, 20–200 ms in 10 ms steps. Default 40 ms. Values between steps round down. Trades must span at least two intervals. |
+| `MiniPriceDelta` | Minimum move each way, as a percentage of the lower price. Default 0.6%. |
+| `MiniMinVolume` | Combined traded value in USD over the window. Default 3000. Zero disables this check. |
+| `MiniLevelTime` | Window for the high and low used by `BuyPriceInSpread` and `SellPriceInSpread`, from 20 ms to `MiniTimeFrame`. Default 20 ms. |
+| `MiniTrendAdjust` | Shift both levels by this percentage of the difference between the short-window and full-window midpoints. Range −100 to 100, default 0. |
+
+For a signal-only check, send a futures market with price step 0.01. Use run flags 14 (text, explicit trade delay, fixed phase), zero delays and the following strategy. The filters and minimum volume are disabled to isolate the detector.
+
+```text
+##Begin_Strategy
+Active=-1
+FVersion=12
+StrategyName=Mini replay
+SignalType=MiniSpread
+Short=NO
+AutoBuy=NO
+IgnoreFilters=YES
+MiniTimeFrame=100
+MiniPriceDelta=2
+MiniMinVolume=0
+MiniLevelTime=100
+MiniTrendAdjust=0
+BuyPriceInSpread=20
+SellPriceInSpread=80
+buyPrice=0
+##End_Strategy
+```
+
+Send trades at offsets 0, 50, 70, 80 and 90 ms with prices 100, 105, 98, 100 and 100. Use quantities +1, +1, −1, +1 and +1. At 70 ms the range is 98–105. The signal price is 99.40 for the long or 103.60 with `Short=YES`. With `AutoBuy=NO` expect a signal event and no deal. With trading enabled, `FastStopLoss` can start checking as soon as the exit order is placed. The earliest trigger is 32 ms later, subject to stop conditions and `StopLossDelay`. Execution can take longer.
 
 ### Markets and tapes
 
@@ -226,7 +292,7 @@ To match a live profile, copy its effective `DeltasByTrades` and `SellAutoMove` 
 
 ### Plan the warmup
 
-**Availability.** Build `20261223014642` already accepts earlier trades and [five-minute candles](#five-minute-history). It returns 400 `Trailing backtest data` for a correctly formed operation 4 request. On that build choose the warmup manually. Check the installed build before treating a 400 response as a compatibility issue.
+Operation 4 is available in the current library. On build `20261223014642`, choose the warmup manually and pass earlier trades or [five-minute candles](#five-minute-history).
 
 **Optional local query.** Before downloading trades, a client can ask a library that supports operation 4 how much history to fetch. Use the usual header with a nonzero ID, followed by run flags u32, trading market flags u8 (mask 2 selects futures defaults for text) and the complete Strategies block from Start, including active IDs. Masks 8 and 16 work as in Start. Send no history or other settings. The query keeps the last run available for Get and Reuse. MoonProto does not forward this operation.
 
@@ -277,6 +343,30 @@ With no external events, end the request after global settings or the five-minut
 - **Watcher.** Address as 20 raw bytes, a byte indicating other markets in the message, then fill count u16. Each fill has flags u8 (1 short, 2 opening, 4 taker), price f64, turnover f64 and signed position before the fill f64. Group records for one message at the same timestamp in strategy order.
 - **NewListing.** Trading start i64 (zero if already trading) and available coins f64 for SellFromAsset. The record timestamp controls when the listing becomes visible to strategies.
 
+### Replay a MoonShot entry
+
+To compare exits after an actual purchase, append one [external event](#external-events) for the active MoonShot strategy. Choose the state at the event timestamp within `[start_us, end_us)`. The event runs before a trade with the same timestamp. Earlier data still warms up the indicators.
+
+| State | Event body in wire order | Behavior |
+| --- | --- | --- |
+| Resting entry order | mode 1 u8, side u8, limit price f64, quantity f64 | The order is already on the book. MoonShot can move or cancel it, including through `AutoCancelBuy`. A fill is not guaranteed. |
+| Completed entry | mode 2 u8, side u8, average price f64, quantity f64, optionally `lag_tp_ms` i64 | The model books a maker fill. The notification can set the purchase key and start the exit when `AutoSell` is enabled. |
+
+Side must match `Short` (0 long, 1 futures short). Supply the balance before entry and the actual quantity in order units. Quantity must match the quantity step. A resting price must match the price step, but a fill average may fall between ticks. Sending both events creates two entries. The specified strategy uses only the supplied entries across all markets for the run. Other strategies still operate normally.
+
+For mode 2, a positive `lag_tp_ms` requires `AutoSell`. It fixes the whole time from entry completion to first take-profit placement at the exchange, including `SellDelay`. Omit it when comparing different delays. Zero, a negative local timing measurement or an absent field keeps normal timing.
+
+For example, the position contains three units at 100. Its first take profit should reach the exchange 35 ms after the fill. Use the same strategy ID in all variants and append this record once after the common settings and optional candles.
+
+```python
+from struct import pack
+
+body = pack("<BBddq", 2, 0, 100.0, 3.0, 35)
+event = pack("<qHQH", fill_time_us, market_no, strategy_id, len(body)) + body
+```
+
+To test whether a resting long order at 95 would fill, use the placement time and `pack("<BBdd", 1, 0, 95.0, 3.0)` instead. For an ordinary portfolio test, omit these events so each strategy must obtain its own entries.
+
 ## Read a completed run
 
 After the Get state byte 1, read three blobs in order. Save the input's market and strategy mapping with the result. IDs for events, orders and deals are local to a run. No section has padding.
@@ -291,7 +381,7 @@ After the Get state byte 1, read three blobs in order. Save the input's market a
 | 3 × u32 | outstanding orders, open positions, commands in flight |
 | string, u16, strings | model and source versions, number of notes, that many notes |
 
-**Deals** are consecutive 124-byte rows. Realized net already includes fees. An open position has no fabricated final sale. When no exit occurred, exit time and price are zero.
+**Deals** are consecutive rows. Each starts with the following 124 bytes. [Optional fields](#optional-deal-fields) change the row size. Realized net already includes fees. An open position has no fabricated final sale. When no exit occurred, exit time and price are zero.
 
 | Types | Fields |
 | --- | --- |
@@ -299,6 +389,32 @@ After the Get state byte 1, read three blobs in order. Save the input's market a
 | u16, u8, u8 | market number, side (0 long, 1 short), status (0 open, 1 closed) |
 | 2 × i64 | entry time, exit time |
 | 8 × f64 | entry price, exit price, quantity entered, quantity exited, fees, realized net, mark price, unrealized |
+
+### Optional deal fields
+
+The library appends the selected fields to the 124-byte base row **of each deal**, including in every successful batch variant. Read the snapshot first when both bits are set. The row size is 224 bytes with mask 64, 125 with mask 128 and 225 with both. Check `deal_blob_length == deal_count * row_size` even when chart events are disabled.
+
+**Mask 64.** Read 23 consecutive f32 values in the following order, then one i64. The snapshot reflects data available to the strategy at entry. MoonShot refreshes it when entry completes. Missing BTC, exchange deltas or mark data can leave zeros. Check which series were supplied before interpreting zero as a flat market.
+
+| Positions | Fields in order |
+| --- | --- |
+| 1–7 | BTC deltas 1h, 24h, 5m, 1m, exchange deltas 1h and 24h, BV/SV ratio |
+| 8–15 | Hourly pump, hourly dump, symbol deltas 24h, 3h, 1h, 15m, 5m, 1m |
+| 16–23 | PriceBug, minute volume delta, hourly volume, fast hourly volume, daily volume, one-minute arbitrage range, 5s delta, mark price deviation |
+| Final i64 | LagTP in milliseconds from last entry fill to the first take-profit placement at the exchange. Zero means no measurement. |
+
+**Mask 128.** Read a u8 describing the last exit fill. Use deal status and exited quantity to check whether anything remains. If the original take profit fills while a PriceDown move is in flight, the code is 19. If the replacement fills, it is 15.
+
+| Code | Exit reason |
+| --- | --- |
+| 0 | No exit fill yet |
+| 1–4 | Key, formula, filter, delisting |
+| 5–7 | First, second or third stop loss |
+| 8–11 | Trailing stop, BV/SV, VStop, exchange stop |
+| 12–16 | SellShot, SellSpread, SellLevel, PriceDown, Pump |
+| 17–19 | Filter-driven limit exit, trader command, original take profit |
+
+### Chart events
 
 **Events** are consecutive 88-byte rows.
 
@@ -323,6 +439,12 @@ For an order line, draw changes at **placed, moved and cancelled**. A fill betwe
 ## What the result can tell you
 
 Check the notes for missing inputs, skipped parameters and modeled quotes. A trade-only recording cannot reveal queue position or exact resting volume. The model can estimate book levels from earlier traded volume. It does not simulate venue refusals, bans or API quotas. Leverage affects margin reservation. Forced liquidation, changing cross-margin equity and a venue-provided liquidation threshold are outside the model. Spot inventory for selling existing coins short is unavailable in v1.
+
+**Liquidity at execution.** When an order crosses the market, the model estimates how much can trade at each price. It can use up to 128 subsequent trades within half a second to estimate depth, stopping at a reversal. This lookahead affects the fill estimate and the balance that follows. It does not deliver future signals to strategies. Ending the recording during that half-second can change the estimate. When these trades are insufficient, the model can estimate slippage from recent price changes and volume on each side.
+
+For example, a sale of 21 units can use 3 at 100, 6 at 99.80 and 12 at 99.60 for an average of about 99.71. A sell limit of 99.70 allows only the first 9 units in that example. The other 12 remain on the book. For a take profit placed during a rebound, the model can also use the volume and price movement since the last entry fill. Repeating an old bid or ask with a new timestamp makes a stale quote appear fresh and can distort this estimate.
+
+**Futures exits.** A mark price, leverage and the margin mode do not supply the exchange's liquidation price. Without that price, `StopAboveLiq` neither tightens the stop nor caps a short's PriceDown move at 0.2% above entry. `PriceDownAllowedDrop` and the separate `DontSellBelowLiq` safeguard on leveraged isolated positions still apply.
 
 **Market orders during a sharp move.** The trade tape and mark price cannot tell you which price limits the exchange enforced for an instrument when the order arrived. MoonBacktest assumes the entire remaining quantity fills once a price is available. In live trading, the exchange may have filled only part of the order or cancelled it entirely. Closing the rest with a limit order can change both the exit time and the average price.
 

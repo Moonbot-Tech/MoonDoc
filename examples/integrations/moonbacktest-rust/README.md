@@ -65,7 +65,7 @@ settings.segments = &segments;
 let (first_id, first) = run(&mut session, History::Sources(&sources), &settings)?;
 ```
 
-For your own data replace both arrays with recorded rows and adjust the interval. With trades alone, keep just the first source and segment. The sample client handles one strategy set per Start. [Five-minute history](../../../reference/moonbacktest.md#five-minute-history) and [batches](../../../reference/moonbacktest.md#compare-variants-in-one-run) require additional encoding and, for a batch, a different result decoder.
+For your own data replace both arrays with recorded rows and adjust the interval. With trades alone, keep just the first source and segment. The sample client handles one strategy set per Start. It sends inline data or reuses history and reads 124-byte deals. To use [local file paths](../../../reference/moonbacktest.md#large-histories-on-disk) or [optional deal fields](../../../reference/moonbacktest.md#optional-deal-fields), extend the corresponding encoder or decoder first. [Five-minute history](../../../reference/moonbacktest.md#five-minute-history) and [batches](../../../reference/moonbacktest.md#compare-variants-in-one-run) require additional encoding and, for a batch, a different result decoder.
 
 The library target can be added as a Cargo path dependency named `moonbacktest`. [Session](src/lib.rs) owns the native context and closes it before unloading the library. Create it on a worker thread, call `start`, then `poll` until completion. After `stop`, keep polling for the final outcome. The console polling loop belongs to the example.
 
