@@ -29,6 +29,14 @@ MoonTerminal builds with **Through this computer** can share data with a local A
 
 Check which cores are shared. Run `station_overview` again after switching connections. The same number can identify a different core on the Station and on this computer.
 
+### Connect one Moonbot Classic instance
+
+In the **7.77 A2 test build** of Moonbot Classic for Windows, wait for the bot to connect and choose **Menu → Connect AI**. If this window controls a remote core, disconnect from that core first. The wizard starts a local Station for the bot running in this folder.
+
+Choose the application. Local applications running as this Windows user get read access. **Edit strategies**, **Change settings** and **Trading, including real orders** are separate permissions. Check the account, trading mode and permissions before clicking **Connect**. Automatic data export pauses while AI is connected.
+
+Closing Classic stops the Station. Starting the same bot again with the same exchange and account restores the saved permissions. To prevent that, choose **Disconnect** in the wizard before closing Classic.
+
 ## Overview
 
 Start with `station_overview`. It lists only the cores authorized for this AI client. Each core is a short row: its connection, whether the strategy engine is running (`trading`), and `problems`, the count of findings that core's own detectors have confirmed. `problems` is null when the core has sent no list; that is unknown, not healthy. The row adds `stale`, `runtime_started: false` or `report_catch_up` only when that is the case. Load, latency, version, autodetect, the connection generation and the report-sync progress are on `core_state` with `section=status`. A core ID identifies a configured core on this Station; a strategy ID and an order UID are local to that core.
@@ -95,17 +103,19 @@ Use `operation_get` after applying. Distinguish:
 
 **Station builds from tag `v0.71.0`.** With a Moonbot 7.75 core, a confirmed Start or Stop acknowledges that particular request. Query `strategy_list` for the current running set and read orders separately. When a receipt is missing, the operation can remain submitted. A changed connection can leave it unknown. Check current state before deciding whether to act again.
 
-For `order_place`, query `operation_get` with the same operation ID. The Station looks for a single new order on the requested market and side, also matching the strategy if one was specified. Read `deal.status` before deciding what happened.
+For `order_place`, call `operation_get` with the original operation ID. Read `deal.status` before acting. In MoonTerminal v0.74.0 a matching report row proves a fill even if the Station previously recorded a cancellation.
 
 | Status | What the Station found |
 | --- | --- |
 | `awaiting_order` | No matching order yet. Check this operation again. |
-| `open` | A live order or open trade. Check the actual fill and remaining quantity. |
-| `closed` | A report row. If `trade` is null, use `reports_query` with the returned `record_id`. |
-| `finished` | The core finished with the order, but the Station has no report row for it yet. The entry may have gone unfilled or the report may still be catching up. |
-| `unknown` | No reliable match. For example, two new orders fit the request. |
+| `open` | A working order or an open trade. Check `bought_quantity` and the remaining order quantity. |
+| `closed` | The report shows a closed trade. If `trade` is null, the row may be hidden. Check `new_rec_id` and `report_uid`. |
+| `cancelled` | Check `bought_quantity`. A partial fill can remain on the account even if it was too small to open a trade. |
+| `refused` | The core or exchange refused the entry. |
+| `finished` | Read `note`. The closing report may be on its way, or the core may have stopped managing the exit with a position still open. |
+| `unknown` | The Station cannot determine the outcome. A missing order or an unconfirmed fill quantity does not establish zero fills. |
 
-**Do not send another entry to test whether the first one went through.** Reconcile the original operation with the core's orders and report.
+**Do not send another entry to test whether the first one went through.** If the final state is still arriving, check the same operation again in a few seconds. If uncertainty remains, check positions and orders with `core_state` and the market’s deals with `reports_query`.
 
 The preview checks supported types and current preconditions. It is not a backtest, profitability assessment or atomic lock on the exchange. Other terminals and the market can change state after dispatch. Operations across cores are separate operations, not one all-or-nothing transaction. One `strategy_edit` list on a single core is admitted together or refused before dispatch; [Strategies](#strategies) says when that list is refused.
 
@@ -147,6 +157,8 @@ For `order_place`, specify `balance_amount` in the account's balance or settleme
 
 A selected non-Manual strategy with a positive `OrderSize` can override the request. Check `size_source` in the preview. Available funds, position limits and market rules can still change the quantity. If `sizing.executable_upper_bound` is null, the preview gives no maximum.
 
+**Check the preview before submitting.** In MoonTerminal v0.74.0, `amount_warning` on an emulated order can report `will_be_raised` with the expected increase or `can_be_raised` when the exact size is uncertain. Explain the change before applying. Check the actual order afterwards.
+
 **Emulated entries on Binance USDT futures.** In Classic 7.77 A2, use `market_read` to estimate the minimum lot value as `max(min_notional, min_quantity × midpoint)`. If the entry amount is below **1.5 times that value**, Classic raises it to that threshold before rounding to `quantity_step`. Live orders skip this multiplier.
 
 For example, suppose `0GUSDT` has a minimum lot value of 5 USDT and a quantity step of 1. For 6 USDT at 0.058 without a strategy, `initial_order_quantity_estimate` is about 103.45. With sufficient funds, the emulator uses 5 × 1.5 = 7.50 USDT. Dividing by 0.058 and rounding gives **129 units worth 7.482 USDT**.
@@ -165,7 +177,7 @@ Order preview records the global emulator flag and the selected strategy's emula
 
 The core can attach its configured Manual strategy to this close flow. On Binance Futures, when `trading.use_manual_strategy`, `trading.use_stop_market` and that Manual strategy's `UseMarketStop` are enabled, an aggressive close can submit a conditional stop that waits for its trigger. Inspect these settings, the resulting order type and the remaining position. The preview records the global emulator mode but does not model this inherited stop behavior.
 
-Order creation returns a client ticket, but the current order stream does not echo that ticket as an exact server-UID correlation. Do not manufacture a match from similar price and timing. If the result is uncertain, read live orders and logs before any new instruction; repeating the request with a new preview can create another order.
+Use the [operation status table](#commands) to follow the entry. A similar price and time cannot identify it. Applying a new preview can create a second order.
 
 ## Settings
 
