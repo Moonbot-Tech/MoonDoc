@@ -53,9 +53,11 @@ The boundaries are visible on the chart: right-click **“Filters on charts”**
 
 <a id="mshot-use-price"></a>
 
-`Trade` is the recommended mode: for a long, the **worse** of two prices is taken — the last trades and the best bid (in a short — the ask). So it sees both a print that pierced the book and the disappearance of buyers below the price. `BID` and `ASK` look only at the order book and do not see trades through it; `ASK` holds the order higher on a brief spread widening without trades. If the feed is stale, in `Trade` mode the order is counted from the order book — from the bid in a long, from the ask in a short. In the strategy text `ASK` is written in capitals, `Trade` in any case; any other spelling (for example, `Ask`) is silently read as `BID`.
+In `Trade` mode a long uses the lower of the trade reference and the best bid, a short the higher of the trade reference and the best ask. A trade through the book can move the order away even before the quotes catch up. `BID` and `ASK` follow quotes alone. In strategy text, spell `ASK` in capitals. `Trade` accepts any case. Other spellings, including `Ask`, select `BID`.
 
-Four seconds without a trade on this market, or four seconds of lag on the main feed, leave the book as the reference. There is also a per-market check. If a trade arrives more than four seconds late, a fresh trade on another coin cannot clear that lag. The bot waits for a trade on the same pair arriving less than two seconds late. This keeps MoonShot and MoonHook from switching back and forth as the delay fluctuates.
+**When does MoonShot fall back to the book?** In the 7.77 A2 test build, four seconds without a trade on ETH removes the current ETH trade price from the comparison. A fresh BTC trade cannot bring it back. After reconnecting, or if an ETH trade arrives more than four seconds late, MoonShot waits for an ETH trade less than two seconds late. A trade arriving two to four seconds late does not switch the price source on its own. In 7.75 and 7.76, a four-second delay on the main feed can also force the fallback.
+
+This changes the current price input. It does not clear the recent lows or highs used by `MShotRaiseWait`.
 
 `MShotMinusSatoshi = YES` keeps the limit order from standing flush against the reference price. This is for coins with a coarse grid, where one price step is already a percent or more: without the offset, an order on such a coin stands effectively at market.
 

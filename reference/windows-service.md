@@ -12,13 +12,15 @@ Suppose you place a manual hook in MoonTerminal and quit the terminal. The core 
 
 ## Install with MoonTerminal
 
-Open MoonTerminal v0.72.0 on the Windows computer that will run the core. For a Windows VPS, open it in a desktop session on that VPS.
+Open MoonTerminal (v0.72.0 or later) on the Windows computer that will run the core. For a Windows VPS, open it in a desktop session on that VPS.
 
 1. Open **Settings → Cores → Connect a core…**. The wizard also opens on first use. Select **Core on this computer**. If prompted, tick **I accept the Moonbot user agreement**. If **Install** is disabled, scroll below the cards to check the agreement.
 2. Leave **Demo mode** checked for a first test. It uses the Moonbot demo account and the emulator. No exchange keys of yours are required. To set up your own account, clear **Demo mode**. If you are replacing a bot, check its open orders and positions before handing over. Installing a service does not switch off the old bot.
 3. Click **Install**. MoonTerminal downloads the full package and checks the signature of **CoreSetup.exe** from **Nova Moonbot Technologies**. Approve the Windows administrator prompt if it appears. A new service starts in its own folder. If setup resumes an existing service, check the port shown in the wizard.
 4. For your own account, select the exchange under **Exchange and keys**, enter its API credentials and click **Connect the exchange**. If the exchange restricts the key by IP, allow the public address this computer uses to reach it. A fresh installation starts in the emulator. Check the mode again if you resumed an earlier setup. The wizard obtains the MoonProto connection key from the core. This key connects the terminal to the core and is separate from the exchange API credentials.
 5. Wait for exchange login **and** the terminal connection. Check the exchange, account, emulator or real trading mode, and which strategies are running. A Windows status of **Running** alone tells you only that the service started.
+
+If **Second core connected** appears in MoonTerminal v0.74.0, the [AUTO and MANUAL options](../concepts/07-kernel-vps-and-infrastructure.md#two-cores-in-one-window) change the window layout. Check each core’s trading state separately.
 
 **Already have a connection key?** Choose **Connect a running core → Paste the key**. For a local service, the address is `127.0.0.1` and you need no public port. For a remote service, use its reachable address and check the UDP port in both the server and provider firewalls. A key pointing to `127.0.0.1` always leads back to the computer running the client.
 

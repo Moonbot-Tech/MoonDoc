@@ -41,6 +41,14 @@ What follows from this for the trader:
 - **Conditional entry from a Moonbot client.** Use a strategy with `BuyStop` or `BuyLimit` to enter on a price crossing.
 - **MoonTerminal's own levels are not the Pencil.** **Auto figures** are lines MoonTerminal draws on that chart only. They are not orders and are not sent to the core, so a strategy does not see them. **Pin as figure** copies a line into that chart's local figures at full opacity. The copy starts with no alert and is not shared, and the automatic line remains. A two-line pattern copies as two figures.
 
+### Two cores in one window
+
+In [MoonTerminal v0.74.0](https://github.com/Moonbot-Tech/MoonTerminal/releases/tag/v0.74.0), adding a second active core to a group in **MANUAL** can bring up **Second core connected**. The wizard waits until the new core is ready. **Switch to AUTO** lists the cores on the left and gives them a shared layout. **Stay in MANUAL** keeps a separate layout per core. Switch back in the header. **Neither choice starts or stops trading.**
+
+Click the preset name in the header to open **Window preset**. A new profile starts with **Classic** in MANUAL and **Autopilot** in AUTO. When upgrading from a version without window presets, look under **Mine → My workspace** for your previous layout.
+
+**Check the exit before your first manual order.** On a fresh profile’s first core, the untouched manual settings select S1 at 1% and enable a −2% stop. On a long filled at 100, that means a target of 101 and a stop threshold of 98. A stop can fill at a different price. Existing profiles keep their settings. If you trade through a manual strategy, check its own exit settings too.
+
 ### Load more chart history
 
 On a busy market the core can run out of room for older trades. In MoonTerminal v0.72.0, check **Load charts from the server** in the core’s Interface settings. With it enabled, the terminal requests additional history automatically. Until the core sends its settings the manual option stays hidden.
@@ -57,7 +65,9 @@ Use **Show auto figures** to turn the configured set on or off without deleting 
 
 By default, hold **Ctrl** (**Command** on macOS) to interact with a line, open its details or use its menu. Without the key, right-drag zooms the chart. Turn off **Lines react to the mouse only with Ctrl** if you want to interact with lines directly.
 
-The Screener's **Auto figures → Calculate** evaluates enabled Main rows from the locally cached candles, even when chart visibility is off. Results remain a snapshot of that calculation until you press **Calculate** again. A stale-cache notice means the result is not current; pattern filters exclude that stale result.
+In MoonTerminal v0.74.0, open **Screener → Levels** to find coins close to a level. The tab ranks coins from locally cached candles about once a minute while open. The **picks coins in Levels** checkbox is separate from drawing that row on the chart. By default the search starts with the 50 most volatile coins that pass the volume filter. Set **Most volatile** to 0 to remove that limit.
+
+**Why did the list change when I edited the other tab?** Initially **Coins** requires 24-hour volume of one million in the quote currency and **Levels** requires $5 million. The first change on either tab, even unlocking **Vol.**, applies that tab’s threshold to both. The units still differ. A threshold of 5 million on a BTC-quoted market means 5 million BTC on **Coins** and $5 million on **Levels**. Check **Min. 24h volume** before changing the levels themselves.
 
 ### Full Proxy: does the client go to the exchange itself
 
@@ -111,7 +121,7 @@ The site publishes **Moonbot for Linux** — a self-contained container with the
 
 The second route is the **native windowless kernel for Linux**: a systemd service controlled through MoonProto from Moonbot for Windows or MoonTerminal. The verified system is Ubuntu 24.04 x86-64; no graphical desktop is needed on the server. Schedule [Linux package maintenance](../reference/linux-kernel-commands.md#update-linux) for a time when you can take down entries across the VPS.
 
-Moonbot **Menu → VPS setup** and the **MoonTerminal** wizard install the full Linux release. MoonTerminal can also create a core with demo settings and help connect an existing core by key. Its wizard offers to disable password SSH after checking key access and prepares swap on a small server when needed. See [Download and install the Linux kernel](../reference/linux-installation.md) for the steps, prerequisites and handover checks.
+Moonbot **Menu → VPS setup** and the **MoonTerminal** wizard install the full Linux release. MoonTerminal can also create a core with demo settings and help connect an existing core by key. Its wizard offers to disable password SSH after checking key access and prepares swap on a small server when needed. If the server depends on DHCP, [check which address protection the wizard applied](../reference/linux-installation.md#what-if-the-server-loses-dhcp). See [Download and install the Linux kernel](../reference/linux-installation.md) for the steps, prerequisites and handover checks.
 
 ---
 
@@ -169,7 +179,13 @@ Hyperliquid is an exchange on its own blockchain: every placement, re-placement 
 
 **API Wallet.** The bot works through an agent key (`API Wallet`) to the main wallet. By the exchange's rules an account has one unnamed and up to three named keys (plus two named ones per sub-account); a new unnamed key **replaces** the previous unnamed one, a key with the same name replaces its namesake, and a key's validity is limited (no more than 180 days). So creating a key "for the second bot" without a new name disables the key of the running one. Moonbot's rule is stricter: **one bot process — one API Wallet**, including the control bot. Two processes on one key throw off each other's transaction counters, and the exchange starts rejecting requests.
 
-**Request quota.** Instead of per-minute limits, Hyperliquid has a cumulative action budget per address: a starting reserve of 10,000 requests plus one request for every USDC of real turnover. The quota does not reset on a timer — every action spends it, and it is replenished by trading turnover or by buying requests on the exchange. `MoonShot` on dozens of coins, moving orders for hours without trades, eats up the reserve. The end of the quota is the most dangerous: cancellations have their own, wider limit, while placement spends the common one — re-placing the take-profit via cancel and new placement removes the take-profit and does not place a new one, **the position is left without a closing order**. So Moonbot watches the remainder itself: when the forecast drops below the reserve (on the order of ten requests per active order plus a margin), it cancels buy orders, stops the strategies and sends a link where to trade up or buy more requests. The quota can be replenished by turnover or by buying requests; compare the full costs — the venue's fee, the spread and the chosen market's contribution to the quota (markets with a discounted fee also give a smaller contribution to the quota).
+**Request quota.** Hyperliquid’s [address limit](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits) starts with 10,000 requests and grows with trading volume. Moving MoonShots for hours without fills can use up that allowance. Cancels have a larger allowance, so a take-profit cancellation can succeed and the replacement fail. **Check that the position still has an exit.**
+
+If the projected balance falls below the reserve of 200 requests plus 10 per active order, Moonbot stops strategies and requests cancellation of buy orders. Look for `HL requests limit` in the log.
+
+**A one-minute pause is different.** On Windows core 7.76 and the 7.77 A2 test builds, a rate-limit refusal such as HTTP 429 can trigger `HL: entry pause after rate limit`. For one minute, order protection blocks new strategy entries and can prevent a MoonShot or MoonHook from moving. Another refusal within that minute does not restart the timer. The pause itself does not stop strategies or block exits.
+
+If you see `buy order not replaced: Hyperliquid overload`, check the old order before placing anything else. Without a confirmed cancellation, it may still fill.
 
 **IP and venues.** The exchange limits the number of unique addresses whose events can be followed from one IP (ten, by the exchange's documentation); this limit includes bots, control bots and every address from `WatchAddress` of `Watcher` strategies. When the limit is exhausted, the exchange may reject a new subscription — the Problems window shows this as an entry about subscribers on one IP; look at which address and channel were rejected: if it is the subscription to your own account's events, the bot loses those events. Keep one Hyperliquid bot per server. Besides the main market, Moonbot trades on `HIP-3` standard venues and on `HIP-4` prediction markets; the venue is switched with the `HL: …` button in the top panel, the venue list comes from the exchange. The control bot and the working bot must be on the same venue.
 

@@ -41,7 +41,7 @@ The selected exchange, API keys, strategies and emulator mode transfer with the 
 
 ## Use MoonTerminal
 
-In **MoonTerminal v0.72.0**, open **Settings → Cores → Connect a core…**. The wizard also opens when you have no cores. If the install button is disabled, look below the cards for **I accept the Moonbot user agreement**.
+In **MoonTerminal v0.72.0 or later**, open **Settings → Cores → Connect a core…**. The wizard also opens when you have no cores. If the install button is disabled, look below the cards for **I accept the Moonbot user agreement**.
 
 - **Connect a running core → Paste the key** connects to an existing core. If you still need the key from Moonbot Classic, see [Connect by key](#connect-by-key).
 - **Connect a running core → Linux server** uses SSH to find an existing service and read its connection key. If you already saved the connection but disabled it, enable the core and its group under Connections.
@@ -98,6 +98,14 @@ If `/etc/ssh/sshd_config.d/00-moon-password.conf` is present, this close and the
 MoonTerminal prepares swap on **New core** and **Move a core** when the server needs it. After the package checksum passes, and before the core's first start, a server with 1 GB of memory or less and with no swap turned on gets a 1 GB file, `/swapfile`. The wizard turns it on and adds it to `/etc/fstab` as swap with `nofail`, so a later boot still tries it and continues if it cannot. The disk must keep at least 2 GB free beside that file. With less free space, no file is made and the progress line says how much is free. A server with more memory, or with swap already on, is left as it is, and the log says nothing about swap. An existing `/swapfile` that is present but not in use is left untouched. If the file cannot be created, the progress line gives the reason and the install continues. The file belongs to the server: removing the core does not remove it, and a later step that fails still leaves it. The manual steps below do not create this file.
 
 Moonbot's own **Menu → VPS setup** uses a different file on the same small server. Before the kernel's first start, a server with 1 GiB of RAM or less and with no swap turned on gets `/swapfile.moonbot`, turned on by the systemd unit `swapfile.moonbot.swap`, when `/` has at least 2 GiB free. The file stays across reboot and after the instance is removed. If that file or unit is already there, or the disk is short, the wizard reports the reason and the install continues. This is not MoonTerminal's `/swapfile`.
+
+### What if the server loses DHCP?
+
+In **MoonTerminal v0.74.0**, **New core on a Linux server** offers **Pin the server's IPv4 statically (Vultr)** on Vultr. Use the server’s primary IPv4. The wizard briefly switches the network, reconnects over SSH and checks internet access before installing. An unconfirmed change rolls back automatically after 120 seconds. If the check fails, allow time for rollback before retrying.
+
+A confirmed static address survives a reboot and removal of the core. The wizard skips pinning on a server already running a core. **Move a core to a Linux server** does not offer this switch.
+
+Both workflows can keep a DHCP lease on supported systems while the VPS stays up. This helps during a DHCP outage, but after a reboot the server still needs DHCP. Check the installation messages to see which protection was applied.
 
 ### Choose the core's outgoing address
 
