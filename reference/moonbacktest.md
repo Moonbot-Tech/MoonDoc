@@ -4,7 +4,7 @@ MoonBacktest runs a set of Moonbot strategies against recorded markets, with one
 
 **[Run the Rust example](../examples/integrations/moonbacktest-rust/)** to compare two MoonStrike thresholds on the same four trades or load your own strategy file and recording. For your own data, first [choose the input](#choose-the-input) and check which market series the strategy needs.
 
-For a calculation on a connected core, see [MoonProto's remote backtest API](https://github.com/Moonbot-Tech/MoonProto/blob/main/docs/engine_api.md#backtests-on-the-core). For the real-time player in Classic, see [testing and debugging](../concepts/08-testing-debugging-and-analytics.md).
+For a calculation on a connected core, see [MoonProto's remote backtest API](https://github.com/Moonbot-Tech/MoonProto/blob/main/docs/engine_api.md#backtests-on-the-core). To use the library from Classic 7.77 A2 without writing code, see [Calculate and Play](../concepts/08-testing-debugging-and-analytics.md#classic-backtest).
 
 ## Choose the input
 

@@ -14,7 +14,7 @@ A new strategy almost never works the first time: the sign of an offset is mixed
 | Why is the strategy silent on this coin? | **"Filters on charts"** (the funnel icon) | Which filter or pause holds the strategy right now | Refusals at the signal stage and the reason why the impulse did not reach the detect threshold |
 | How will the strategy handle a spike of the needed shape? | **The Pencil** (the Pen tool) | The geometry of the entry and exits: where the order will stand, where the take-profit, stop, trailing, trigger will fire | Behavior on a real trade feed with a real order book |
 | How does the strategy live on the live market? | **Emulation mode** | Filters, detects, strategy links, sessions and formulas on the real trade stream | The queue in the order book, partial fills, slippage, network delays |
-| How would it have handled a past pump or listing? | **BackTest** on `.bin` recordings | The shape and speed of historical impulses, the exit cascade | Everything that reads the order book; liquidations; external signals |
+| What would my strategies have done during this spike? | [BackTest](#classic-backtest) on `.bin` recordings | **Play** replays the market at ×1. **Calculate** returns a chart and report on a simulated account. | Your place in the real order queue |
 | Where does the strategy earn and where does it give back? | **Reports**, Log Analyzer, the MoonTerminal tuner | The result by coin, time, filter values at entry; execution quality | The trades the strategy skipped |
 | Is the strategy to blame at all? | The **Problems** window | What hinders the terminal: memory, network, exchange, keys, agreements | Errors in the strategy logic itself |
 
@@ -107,11 +107,31 @@ The rule: on spot give the scout **`AutoSell = NO`** and `ActiveTrigger = NO` �
 
 ---
 
+<a id="classic-backtest"></a>
+
 ## 5. BackTest: running a strategy over recorded trades
 
-For a completed report and timestamped order events without playing a chart in real time, use the [MoonBacktest local library](../reference/moonbacktest.md). Its simulated account is separate from the trading session. The instructions below describe the Classic player.
+Open **Menu → BackTest**. In **64-bit Moonbot Classic 7.77 A2** (test build), the same recording can answer two different questions.
 
-A loud listing or a cascading sell-off does not happen every day. BackTest plays back a trade recording from a `.bin` file on the chart and lets the strategies handle the past impulse as if it were happening now. The **BackTest** module is available in the PRO version and is activated in the Moon Credits window for `500` MoonCredits; without it the log shows `Need Backtest module!`. The window opens via **Menu → BackTest**.
+| What you want to do | Choose | What happens |
+| --- | --- | --- |
+| Watch the bot react as the spike unfolds | **Play** | The recording runs at ×1 in your current session. This turns on the global emulator. |
+| Compare strategy results without waiting for the recording to finish | **Calculate** | [MoonBacktest](../reference/moonbacktest.md) runs locally on a separate virtual account and opens the finished chart. It leaves the global emulator setting unchanged. |
+
+**Why can the fills differ?** Suppose you have a resting buy for 10 coins. A sale of 3 coins goes through below your limit. The player’s emulator fills all 10. In Calculate, at most 3 can fill from that trade, and other eligible orders may take part of that quantity.
+
+### Calculate from a recording
+
+1. Connect Classic to the exchange and tick the strategies in **Strategies**. Apply any parameter changes. While the strategy window is open, the checkboxes there determine which strategies run.
+2. Select `.bin` files for coins listed on that exchange. **File time: auto** treats recognized exchange archives from the converter as UTC and chart cuts as local time. For a chart cut on another computer, choose the time zone used to save it.
+3. Choose **Calculate**. The strategies share one simulated account and a set of trigger keys. On Binance USD-M in Multi-Assets Mode, the opening balance uses the total wallet in USD. With 10 in the wallet and 8 available, the test starts at 10. No order goes to the exchange.
+4. Open **BT report** on the result chart. In A2 the report can include earlier runs. **Manage data → Clear BT** deletes **all** backtest deals after confirmation.
+
+**Before resuming trading**, check **Ignore Emulator Trades** in the loss autostop settings. With it off, newly added backtest rows can count among the last trades even if the recording is old. Enable it to exclude both backtest and ordinary emulator trades. To keep counting ordinary emulator trades, save any results you need before using **Clear BT**.
+
+Use recordings that cover the same period. In A2 a gap between files can leave an order standing through an interval for which you have no trades.
+
+**Access.** Calculate works on files you already have without the paid player. **Play**, **Download Examples** and the exchange archive tools require PRO and the BackTest module. Classic 7.75 has the player only.
 
 ### Where the recordings come from
 
@@ -119,17 +139,17 @@ A loud listing or a cascading sell-off does not happen every day. BackTest plays
 - **Exchange archives** from the lower zone of the window: exchange, Spot / Futures, day (`Daily`) or month (`Monthly`), coin, date. Available are Binance Spot from August 2017, Binance Futures from January 2020, Gate Spot from January 2018, Gate Futures from November 2019; for Bybit the `.csv.gz` archive is downloaded from the exchange's website by yourself and opened with the **Use Bybit gz** button. The `Not Found` label means a wrong coin or a date with no trading.
 - **"Download Examples"** — a selection of volatile episodes from the Moonbot server into the `BackTest` folder.
 
-### The recording plays in real time — hence the Scissors
+### Play a short segment at real speed
 
-A minute of recording plays for a minute, a daily exchange archive for a day: there is no acceleration, because it would compress all the strategies' timers. A valuable spike in a daily archive takes minutes, the rest is empty sideways. So the fragment is cut out: the **Eye** button opens the file in the Pump Chart window, the **Scissors** button and `Ctrl` + left button select a segment, the terminal asks for confirmation and saves it as a separate `.bin` in `BackTest`. Two caveats from the site: the empty area before the first trade mark also gets into the file and will be honestly played as silence, and cutting is possible only while the chart is shown as trades — BackTest will not take a file made of mini-candles (`Nothing to play!`). Several fragments of one coin can be played one after another and cut into one file; "splicing" by reopening files of the same coin is an undocumented possibility that requires fragments without gaps in time.
+Playing a day of data takes a day. To study one spike, open the file with the **Eye** button, select **Scissors** and use `Ctrl` + left click to mark a segment. Confirm to save a new `.bin` file in `BackTest`. Show trades when cutting. Mini-candles alone give the player no trades to replay. Include only as much quiet time before the spike as you want to wait.
 
 ### What in a backtest is historical and what is live
 
-The recording is overlaid on a live market used for replay: the same coin if it is traded, otherwise `ETH` or another free one. The trade prices are scaled to that market's current level, the dollar volume of each trade is preserved, the mark price is played back if it was recorded. Starting turns on the global emulation mode by itself; switching emulation off stops the run. Several selected files play simultaneously, each on its own chart.
+**Play** uses a live market to host the recording. If the original coin is unavailable, the player can use another market. The trade prices are scaled to that market's current level, the dollar volume of each trade is preserved, the mark price is played back if it was recorded. Switching emulation off stops the run. Several selected files play simultaneously, each on its own chart.
 
-The `BTC` and market deltas, all other coins and funding still use live data — the context filters are calculated on today's market, not on the day of the recording. The replay market's order book is **frozen** for the duration of the run in its state at the moment of start; the synthetic order book on the screen is only a visualization. So in a backtest you cannot check what reads the order book: `WallsDetection`, `ChartWall`, the order book confirmation in `Volumes`, `MShotSortBy = OrderBook`, stops and take-profits that depend on order book liquidity. Liquidations are not played back (`Liquidations` is not checked), nor are the external signals `Telegram`, `UDP`, `Watcher`. After the run, reload the charts: the replay market remembers the played prices.
+The player still uses live inputs such as funding and other markets’ prices. The book drawn on the chart is synthetic. A strategy can read the host market’s order book, so a wall on the replay chart does not tell you what the strategy saw. The recording cannot reproduce the historical book, liquidation feed or external signals from Telegram, UDP or Watcher. Reload the chart history after replay.
 
-Two runs of one file give different results — this is normal: the detect and the re-placements are recalculated discretely, and each start lands in a different phase of these recalculations, like two bots on neighboring VPSs. A robust strategy gives a plus over a series of runs and on different recordings, not on one lucky tick.
+Repeating **Play** can change the result. A timer may check the market just before a spike on one run and just after it on another.
 
 ---
 
