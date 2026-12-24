@@ -6,7 +6,7 @@ MoonBacktest runs a set of Moonbot strategies against recorded markets, with one
 
 For a calculation on a connected core, see [MoonProto's remote backtest API](https://github.com/Moonbot-Tech/MoonProto/blob/main/docs/engine_api.md#backtests-on-the-core). To use the library from Classic 7.77 A2 without writing code, see [Calculate and Play](../concepts/08-testing-debugging-and-analytics.md#classic-backtest).
 
-This page covers build `20261224191211` for both platforms. It includes [MiniSpread](#minispread), [file paths for large histories](#large-histories-on-disk), [MoonShot replay](#replay-a-moonshot-entry) and [optional deal fields](#optional-deal-fields). Check the installed build before using these features. The ABI version remains 1.
+This page covers build `20261224193507` for both platforms. It includes [MiniSpread](#minispread), [file paths for large histories](#large-histories-on-disk), [MoonShot replay](#replay-a-moonshot-entry) and [optional deal fields](#optional-deal-fields). Check the installed build before using these features. The ABI version remains 1.
 
 ## Choose the input
 
@@ -196,6 +196,8 @@ buyPrice=0
 ```
 
 Send trades at offsets 0, 50, 70, 80 and 90 ms with prices 100, 105, 98, 100 and 100. Use quantities +1, +1, −1, +1 and +1. At 70 ms the range is 98–105. The signal price is 99.40 for the long or 103.60 with `Short=YES`. With `AutoBuy=NO` expect a signal event and no deal. With trading enabled, `FastStopLoss` can start checking as soon as the exit order is placed. The earliest trigger is 32 ms later, subject to stop conditions and `StopLossDelay`. Execution can take longer.
+
+**Combined take profits.** When MiniSpread manages the combined exit, it occupies one slot in the shared MiniSpread count for `MaxActiveOrders` and one slot on that market for the managing strategy's `MaxOrdersPerMarket`. The position still uses its original funds. Combining the exits adds no new purchase to `MaxBalance`. After the exit fills, the slot becomes available again. A new entry still needs a fresh signal.
 
 ### Markets and tapes
 
