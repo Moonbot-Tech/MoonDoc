@@ -30,7 +30,7 @@ flowchart LR
 | **What limits coverage** | The number of simultaneous orders and the capital: every order is real | The processor: recomputing the feed for all coins costs resources | The speed of the channel to the exchange: a strike is a race against other bots |
 | **Main risk** | A crash with no pullback fills a close limit order | An order under a fading wave or a breakdown of the second bottom | An entry in the middle of an unfinished dump |
 | **How it is protected** | The `MShotAdd*` depth adjustments, coin, market and `BTC` filters — the shot cancels the limit order as soon as the coin leaves the filters | The `HookPriceRollBack` pullback, `HookAntiPump`, a negative `BuyModifier`, `BuyOrderReduce` order size reduction | The `MStrikeVolume` volume, `MStrikeWaitDip` waiting for the first trade against the move, volatility adjustments |
-| **Access** | Available in Free and PRO | PRO with MoonBonus | A separate paid strategy |
+| **Access** | Basic MoonShot needs no Autotrading module | Automatic hooks use MoonBonus. Check [manual hooks](#manual-hook-access) separately | Individual permission from a Moonbot administrator |
 
 A repeat shot (`MShotRepeat*`) requires the **Autotrading** module: without it these conditions are silently skipped.
 
@@ -108,7 +108,7 @@ By default `MShotSellAtLastPrice = YES`: after the buy, the take-profit is place
 
 ## 3. MoonHook: entering on the pullback after a spike
 
-`MoonHook` holds no orders in a calm market and can therefore watch all coins of the exchange without spending API limits. It steps in when the spike **has already happened** and the price has started to be bought back: large spikes often repeat, with the price returning to the same zone, and the order is placed inside the tail of the candle that flew by, for the second spike. The conditions are recomputed per cycle, not on every trade, so the hook does not take the first spike by design — `MoonShot` and `MoonStrike` are responsible for it. The strategy is available in PRO with MoonBonus and loads the processor noticeably: when power runs short, the log shows `Some detection calls are missed… use more powerful VPS`.
+`MoonHook` holds no orders in a calm market and can therefore watch all coins of the exchange without spending API limits. It steps in when the spike **has already happened** and the price has started to be bought back: large spikes often repeat, with the price returning to the same zone, and the order is placed inside the tail of the candle that flew by, for the second spike. The conditions are recomputed per cycle, not on every trade, so the hook does not take the first spike by design — `MoonShot` and `MoonStrike` are responsible for it. Scanning the market can be CPU intensive. When power runs short, the log shows `Some detection calls are missed… use more powerful VPS`.
 
 ### What counts as a spike
 
@@ -155,11 +155,15 @@ An unfilled MoonHook whose buy was removed because the filters failed, or becaus
 
 ---
 
+<a id="manual-hook-access"></a>
+
 ## 4. Manual hooks (“Manual MoonHook”): the trader's eye plus tracking
+
+**Check the installed build.** Classic 7.77 A3 applies the same PRO and MoonBonus check to manual and automatic hooks. If the log says `MoonHook, including manual hooks, requires PRO and MoonBonus (RefMod)`, the core rejected the buy before placing an order. Check the [connected core's choices](02-detect-pipeline-and-signals.md#10-strategy-access-and-the-autotrading-module) before using a saved setup on another account.
 
 You see a coin with live spikes on the chart and understand at what depth to catch, but moving a limit order after a running price by hand is impossible. A manual hook is a link of the `Manual` strategy and `MoonHook`: you click into the order book, the order is handed over to the hook's control, it tracks it in the corridor, after the fill places a take-profit from the click depth and, if allowed, re-arms the hook at the same distance. How it is assembled:
 
-1. **The slave `MoonHook`.** Set the corridor width `HookPriceDistance` (with `0` the permitted order stays a plain manual order and is not tracked), the delays `HookReplaceDelay` / `HookRaiseWait`, the take-profit `HookSellLevel`, the stops and the line color. It does not need the detect parameters — it detects nothing. Placing a standalone MoonHook or a manual hook requires PRO and MoonBonus. Without them the buy is not placed, and the log says `MoonHook, including manual hooks, requires PRO and MoonBonus (RefMod); buy order will not be set.`
+1. **The slave `MoonHook`.** Set the corridor width `HookPriceDistance` (with `0` the permitted order stays a plain manual order and is not tracked), the delays `HookReplaceDelay` / `HookRaiseWait`, the take-profit `HookSellLevel`, the stops and the line color. It does not need the detect parameters — it detects nothing.
 2. **The `Manual` strategy.** On the `Strategy settings` tab, in the `UseHookStrategy` field, select the slave. On save, the terminal switches it to slave mode: enables `AutoBuy`, zeroes `OrderSize`, clears the start checkbox.
 3. **Enable the manual strategy.** `Menu → Manual Trading → Use Manual Strategy`, then select the needed `Manual` — by name above the chart or with a button; buttons and hotkeys are configured in `Settings → Hotkeys → Manual Strategies`.
 4. **Click into the order book.** An order with a green corridor bar appears at the chosen depth. The distance is counted from the live price, and when there are no trades — from the order book. The corridor is proportional to the click depth: the farther the order, the wider the corridor and the rarer the re-placements. The take-profit scales from the click depth and `HookSellLevel`: the deeper you caught, the higher the take-profit.

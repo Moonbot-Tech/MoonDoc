@@ -123,6 +123,8 @@ The preview checks supported types and current preconditions. It is not a backte
 
 Read `strategy_list`, then `strategy_read` and `strategy_schema` for the selected core and kind. Use the schema's exact field names, types, visibility and current dynamic choices. Preserve all fields not requested by the user.
 
+**Which types can I choose?** On Stations that support it, request `strategy_schema` with `view=offered`. Otherwise check the live `SignalType` choices. Use `view=unavailable` when supported for possible [access conditions](../concepts/02-detect-pipeline-and-signals.md#10-strategy-access-and-the-autotrading-module). A missing or stale list leaves availability unknown. A type can be selectable even when the core refuses to start it.
+
 `checked` identifies the selection for Start. `active` tells you whether the core reports the strategy as running. After Stop a checked strategy can have `active=false`. A null value means the running set is unknown. Before deleting a strategy, wait for confirmation that it is both unchecked and inactive.
 
 Ask `strategy_read` for the `fields` you need. A field in `absent_fields` has no saved value in that snapshot. Use `field_status` to check applicability and origin. Without a usable schema default, keep an omitted value unknown. An explicit zero or false is a value. `strategy_compare` returns only the fields that differ between live strategies of one name. A null there is a field that core did not send. A long coin list is shown as its size and how it differs from the first strategy, unless `full_lists` is true.

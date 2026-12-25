@@ -49,7 +49,7 @@ A strategy for a five-second spike or a cascading sell-off on a calm market can 
 
 ### How to draw
 
-The **Pencil** button above the chart opens the drawing tools (available in the PRO version). The price is drawn by the **Pen** tool with the **Emulator** checkbox — then the **"Draw as price line"** mode appears, available to MoonBonus program participants. Hold `Ctrl` and draw a line with the left button **to the right of the current price**, with a gap from the last trades. When the chart reaches the start of the line, trades run along it — the drawn trades — and the strategies handle them as real: detect, buy order, fill on crossing, take-profit, stop, trailing, triggers. For a sharp spike it is enough to put a point or a short line below the price — the chart will drop to it.
+The **Pencil** button above the chart opens the drawing tools. Drawing a price path requires separate access. In Classic 7.77 A3, MoonBonus enables the **Emulator** checkbox for the **Pen** tool. Select it to use **"Draw as price line"** mode. Hold `Ctrl` and draw a line with the left button **to the right of the current price**, with a gap from the last trades. When the chart reaches the start of the line, trades run along it — the drawn trades — and the strategies handle them as real: detect, buy order, fill on crossing, take-profit, stop, trailing, triggers. For a sharp spike it is enough to put a point or a short line below the price — the chart will drop to it.
 
 It is more convenient to draw on a coin with a dense feed (the site advises `BTC`): the drawn line lies more evenly. Before drawing, stretch the chart with the mouse wheel and turn off auto-scrolling so that there is room on the right. Right-click on a figure — delete it, `Ctrl+Z` — undo the last one.
 
@@ -92,7 +92,7 @@ Two things cannot be checked in the emulator: joining take-profits by `JoinSellK
 
 ### The Autotrading module and the emulator
 
-Part of a strategy's conditions — the `CustomEMA` and `SellByCustomEMA` formulas, triggers, strategy sessions, `MShotRepeat*` repeat shots, the `Spread`, `EMA`, `Activity` detects — work with the **Autotrading** module (PRO) **or in the terminal's global emulation mode**. The "Emulator" checkbox of an individual strategy does not replace the module. Hence the trap: a "master → slave" link works perfectly in the emulator, while on a real account without the module the conditions are silently skipped — the slave enters without the master, the shield does not block. Check a strategy in the same access configuration in which you are going to trade. In Free the orders are real, and their number is limited (up to `30` active).
+Part of a strategy's conditions — the `CustomEMA` and `SellByCustomEMA` formulas, triggers, strategy sessions, `MShotRepeat*` repeat shots, the `Spread`, `EMA`, `Activity` detects — work with the **Autotrading** module **or in the terminal's global emulation mode**. The "Emulator" checkbox of an individual strategy does not replace the module. Hence the trap: a "master → slave" link works perfectly in the emulator, while on a real account without the module the conditions are silently skipped — the slave enters without the master, the shield does not block. Check a strategy in the same access configuration in which you are going to trade. A free account can place real orders. Check the order limits on the connected core.
 
 ### A scout in the emulator and how it touches live trading
 
@@ -131,7 +131,7 @@ Open **Menu → BackTest**. In **64-bit Moonbot Classic 7.77 A2** (test build), 
 
 Use recordings that cover the same period. In A2 a gap between files can leave an order standing through an interval for which you have no trades.
 
-**Access.** Calculate works on files you already have without the paid player. **Play**, **Download Examples** and the exchange archive tools require PRO and the BackTest module. Classic 7.75 has the player only.
+**Access.** In the 64-bit Classic 7.77 A2 test build, **Calculate** can use existing recordings without the BackTest module. That build checks PRO and the BackTest module for **Play**, **Download Examples** and the exchange archive tools. Classic 7.75 has the player only.
 
 ### Where the recordings come from
 
@@ -246,7 +246,8 @@ The strategy's filters are the last cause of silence worth suspecting. Go down t
 | :--- | :--- | :--- |
 | The coin is not in the terminal's **Coins table** or in the strategy's lists (`CoinsWhiteList`, `CoinsBlackList`, the global black list, dynamic lists) | "Filters on charts": `doesnt match strategy white list` / `Dynamic white list`; the Coins table | Check the lists and masks (`*UP` also cuts `JUP`); for a dynamic list — both `DynWL_Count` and the filters it is built from |
 | The strategy is not ticked or not running; the first line in the file is not `Active=0` / `Active=-1` | The strategy list; on import — `Strategy file format error (Active field)` | Tick and run; import the strategy with `Active=0` |
-| The strategy type is unavailable without a module or license (`MoonHook`, `MoonStrike`, `Liquidations`, `Watcher`, `ChartWall` and others), or a strategy condition (`CustomEMA`, triggers, sessions) requires the **Autotrading** module and is **silently skipped** without it | The strategy does not start — or enters where it should not (the slave without the master) | Check the access conditions in the [README](../README.md); test in the configuration in which you will trade |
+| The core does not offer the strategy type, or refuses to run it | The type is missing from the editor, or the strategy stays inactive after Start | Check [strategy access](02-detect-pipeline-and-signals.md#10-strategy-access-and-the-autotrading-module), the running set and the core log |
+| The Autotrading module is inactive during live trading | The core can skip a formula, trigger or session check. A slave can enter without its master | Check the module on the trading core. Global Emulation mode can mask this difference |
 | The terminal's global prohibitions: **"Dont buy newly added coins"** (by default 60 minutes), **"Dont buy delisted coins"** (Settings → Main); `IgnoreFilters` does not lift them | The log; "Filters on charts" for listing strategies | For trading listings, zero the slider and set the pair's age in the strategy (`DontTradeListing` / `OnlyNewListing`) |
 | Pauses: `GlobalDetectPenalty` after any detect on the coin, `NextDetectPenalty`, `TradePenaltyTime` / `PenaltyTime` after losses (including emulator ones), the strategy's pause after `BinancePriceBug` and `MaxLatency`, `MaxTradesAge`, session thresholds | "Filters on charts" (pauses and sessions — Show Session); the log | Wait, or shorten the pause in the strategy that does not need to be held back; for a scout on spot — `AutoSell = NO` |
 | The coin did not pass the filters — volume, deltas, `BTC` / market context, price step, tags, funding, `MarkPrice`; a zero in `MaxVolume`, `MaxHourlyVolume`, `Delta_*_Max`, `PriceStepMax` is read as a ceiling of `0` | "Filters on charts": the first failed check | Check the boundaries against the Coins table; replace zeros with wide boundaries or disable the group with `Ignore*` |

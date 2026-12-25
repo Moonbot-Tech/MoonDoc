@@ -11,7 +11,7 @@ Candle analysis sees a move when the candle has closed — for scalping that is 
 
 A detect firing is a **signal**, and it has two independent halves:
 
-- **Show the coin to the trader:** a sound and a button with the ticker on the main screen (`SoundAlert`), a chart in a separate window (`AddToChart = 1..N`, available with MoonBonus), a message to your own Telegram channel (`ReportToTelegram`). This is the “detect as an assistant” mode — the site recommends starting any strategy with it.
+- **Show the coin to the trader:** a sound and a button with the ticker on the main screen (`SoundAlert`), a chart in a separate window (`AddToChart = 1..N` when Charts is enabled), a message to your own Telegram channel (`ReportToTelegram`). This is the “detect as an assistant” mode — the site recommends starting any strategy with it.
 - **Run the automation:** light the `TriggerKey` trigger key on the coin for other strategies ([chapter 04](04-triggers-and-master-slave.md)) and, if `AutoBuy = YES`, place an order by the rules of the `Buy` / `Sell` tabs.
 
 The key is lit **regardless of `AutoBuy`** — the standard master strategy of a link is exactly a detect with `AutoBuy = NO` and a key. `AutoBuy` decides one thing: whether to place an order. Two exceptions to this scheme: `MoonShot` gives no signal at all (its “detect” is the fill of a limit order standing in advance, [chapter 03](03-spike-hunting-mechanics.md)), and `MoonStrike` without `AutoBuy = YES` is completely silent.
@@ -46,7 +46,7 @@ The full parameter tables of each type are in the [reference](../reference/param
 | Hidden position building by volume | `Volumes`, `VolumesLite`, `Waves` | section 4 |
 | Price oscillations in a widened spread | `Spread` | section 5 |
 | A market maker's algorithm with identical orders | `Activity` | section 5 |
-| Buy-side liquidity below the price | `WallsDetection`, `ChartWall` | section 5 |
+| Buy-side liquidity below the price | `WallsDetection` | section 5 |
 | A cascade of forced liquidations | `Liquidations` | section 6 |
 | Trades of specific Hyperliquid wallets | `Watcher` | section 7 |
 | A signal from Telegram, a news item, TradingView, your own script | `Telegram`, `UDP`, `Combo`, `Alerts`, `Manual`, `NewListing`, `TopMarket` | section 8 |
@@ -115,17 +115,15 @@ Orders are placed inside the corridor found: the boundaries are taken from the l
 
 Order-slicing algorithms hit the market with a series of orders of one size. `Activity` looks for this signature: over the `MMTimeFrame` window (`15 .. 60` seconds) it collects trades sized from `MMOrderMin` to `MMOrderMax` dollars, groups them into cells `MMOrderStep` wide, and fires when one size clearly dominates. `MMOrderMin..Max` is where to look (`$100 .. $1000` by default), `MMOrderStep` is what spread to count as “one size”; both identical dollar amounts and identical coin quantities are checked. Whether the robot is buying or selling, the strategy does not distinguish — so `Activity` more often serves as a detect for manual trading or as a master strategy passing a key to strategies with a direction filter (`EMA`, `BV/SV`, `MoonHook`). Detection works on a machine with two or more cores and requires the Autotrading module.
 
-### `WallsDetection` and `ChartWall`: buy-side liquidity below the price
+### `WallsDetection` and buy-side liquidity below the price
 
 A large order in the order book is a barrier: until it is eaten through, the price goes no further, and scalpers line up in front of it. **`WallsDetection`** is a slow detect: at the close of every five-minute candle it checks that the price sits on a shelf (the candle lows over `WallsMaxTime` lie within the `WallsPriceDelta` corridor) and that below the shelf — from the best price down to `WallBuyVolDeep` below the lower wick — the order book holds bids greater than `WallBuyVolume` and greater than `WallBuyVolToDailyVol` percent of the **daily** turnover; the asks above, up to `WallSellVolDeep`, are at the same time less than `WallSellVolToBuy` percent of the bids. Zeros in `WallsPriceDelta` and `WallSellVolToBuy` (the default values) do not disable the detect but block it. The entry is the usual `buyPrice`; there is no special “in front of the wall” price.
-
-**`ChartWall`** is an experimental detect, hidden by default (enabled with the `Use_sk_ChartWall` key in the `[Special]` section of `MoonBot.ini`). It sums **all** the volume of one side of the order book within a band of `WallSpread` percent from the best price and fires when the sum is greater than `WallSize`; `RedWall` chooses the side (`YES` — asks, `NO` — bids). Then a normal order is placed: the strategy will not watch the wall or cancel the order when it is eaten.
 
 ---
 
 ## 6. `Liquidations`: a cascade of forced closes
 
-The sharpest vertical spikes with an instant reversal on futures come from the chain liquidation of margin positions. A “long liquidation” is a forcibly closed long, that is, a market sell on a sell-off; a “short liquidation” is a forced buy on an upward squeeze. The strategy is available in PRO on futures with a supported liquidation feed, including Binance and Bybit.
+The sharpest vertical spikes with an instant reversal on futures come from the chain liquidation of margin positions. A “long liquidation” is a forcibly closed long, that is, a market sell on a sell-off; a “short liquidation” is a forced buy on an upward squeeze. This detect needs a supported futures liquidation feed, for example on Binance or Bybit.
 
 The detect looks at a window of `LiqTime` seconds: no fewer than `LiqCount` liquidations, total volume within the `LiqVolumeMin .. LiqVolumeMax` dollar corridor (the comparison is strict — zero still requires a non-zero volume; any detect needs at least two liquidations in the coin's history). The window's direction is the side whose liquidations are larger by volume; `LiqDirection = OnlyLong` passes only windows dominated by long liquidations, `OnlyShort` — by short ones.
 
@@ -135,7 +133,7 @@ The detect looks at a window of `LiqTime` seconds: no fewer than `LiqCount` liqu
 
 ## 7. `Watcher`: trades of specific wallets on Hyperliquid
 
-On Hyperliquid, every trade has a known participant wallet address. `Watcher` is subscribed to the trades of the addresses in the `WatchAddress` field; the coin is taken from the trade itself, so an open chart is not needed — it is enough for the coin to be in the terminal's Coins table. Whale trades are marked on the chart with arrows, and the `Watcher` table shows the address's current position with its sign. The address book is updated when the strategy is saved and on `Start`; in a kernel + client setup, the detect runs on the kernel and the client only displays the trades. The strategy is available in the PRO version and on Hyperliquid in MoonBonus mode.
+On Hyperliquid, every trade has a known participant wallet address. `Watcher` is subscribed to the trades of the addresses in the `WatchAddress` field; the coin is taken from the trade itself, so an open chart is not needed — it is enough for the coin to be in the terminal's Coins table. Whale trades are marked on the chart with arrows, and the `Watcher` table shows the address's current position with its sign. The address book is updated when the strategy is saved and on `Start`; in a kernel + client setup, the detect runs on the kernel and the client only displays the trades.
 
 - `WatchMinVolume` — the volume of the whale's batch of trades in dollars. `WatchMinPosition` — the address's position threshold: what is compared is the position **before** the trade plus the trade's own volume, not the remainder after it; on a partial close of a large position the threshold is passed. Within a batch, the check may go by individual fills.
 - `WatchDirection` (`Both`, `OnlyOpen`, `OnlyClose`) chooses whether to react to position building or to its closing. `WatchSameDirection` is tied to the sign of the whale's **position**, not to the side of its last trade: with `YES` the terminal enters in the direction of its position — on a partial close of the whale's long with `OnlyClose` + `YES`, the strategy will open a long, not sell. On spot, `YES` gives a long on any trade by the address, and a short signal with `NO` will not become an order.
@@ -164,7 +162,7 @@ The news stream also lights the system keys: `201` on the coins from the news it
 - **`Combo`** links two detects: a `ComboStart` signal, then a `ComboEnd` signal on the same coin `ComboDelayMin .. ComboDelayMax` seconds later. The links can be strategies with an ordinary signal (and `Telegram` / `UDP` / `MoonNews`); `MoonShot` and `MoonStrike` cannot be links. A link with `AutoBuy = NO` does not show its own signal.
 - **`Alerts`** fires on the crossing of a line you drew on the chart; `AlertByTrades` chooses whether to count the crossing by trades or by the smoothed average price.
 - **`TopMarket`** gives a signal once per change of leader, on the coin with the largest fifteen-minute **range** among those that passed `PriceStepMax`, if the range is no less than `DeltaMin`; direction — by the deviation of the leader's price from the hourly average (`TMSameDirection`).
-- **`NewListing`** trades pairs that have just appeared; its entry price can be set absolutely (`buyPriceAbsolute`). The type appears in the list after the agreement is accepted in the terminal. The pair's age and the global “Dont buy newly added coins” slider are in [chapter 01](01-market-selection-and-filters.md).
+- **`NewListing`** trades pairs that have just appeared; its entry price can be set absolutely (`buyPriceAbsolute`). If the type is missing, check [strategy access](#10-strategy-access-and-the-autotrading-module). The pair's age and the global “Dont buy newly added coins” slider are in [chapter 01](01-market-selection-and-filters.md).
 
 ---
 
@@ -178,19 +176,25 @@ The news stream also lights the system keys: `201` on the coins from the news it
 
 ---
 
-## 10. The Autotrading module, the paid and the free version
+## 10. Strategy access and the Autotrading module
 
-What of the above is available depends on the license, and some of the restrictions do not announce themselves with an error.
+**Can I select the type?** Check the strategy editor on the trading core. Through Station MCP, check `strategy_schema` for that core. Use `view=offered` where supported. The choices come from its current `SignalType` list. If the list is unavailable, access is unknown. A saved profile can name a type the core no longer offers.
 
-**The Free version** runs strategies of the `Delta`, `PumpsDetection`, `MoonShot`, `TopMarket`, `Manual`, `Alerts` types, and on Hyperliquid in MoonBonus mode — `Watcher`. The other types cannot be enabled. Orders are real, not emulation; the number of simultaneously active orders is limited by the license.
+**Why might a type be missing?** The list alone cannot tell you which condition failed. Check the following before suggesting a change.
 
-**The PRO version** opens the other types, with conditions: `MoonStrike`; `Liquidations` — futures with a supported liquidation feed, including Binance and Bybit; `MoonHook` — together with MoonBonus mode; `NewListing` — after accepting the agreement; `Watcher` — on Hyperliquid; `ChartWall` — by the key in `MoonBot.ini`.
+- **`MoonStrike`** requires individual permission from a Moonbot administrator.
+- **`Watcher`** works only on Hyperliquid.
+- **`Liquidations`** needs a futures market with a supported liquidation feed.
+- **`NewListing`** depends on consent to share trade results. Classic 7.77 A3 asks you to keep this enabled in **Settings → Login** on all your bots for at least a week. The startup log shows any remaining wait.
+- **Automatic `MoonHook`** uses MoonBonus on the exchange account. A [manual hook](03-spike-hunting-mechanics.md#manual-hook-access) starts with your own click. Check the installed build before relying on either mode.
+
+**Can it run?** Selection, activation and order placement are separate checks. For example, Classic 7.77 A3 can list `Watcher` on Hyperliquid but still requires PRO or MoonBonus to run it. Check the running strategies on the core and the log for any refusal.
 
 **The Autotrading module** (or the terminal's global emulation mode — `EmulatorMode = YES` on an individual strategy does not count) enables what links strategies to each other and to formulas:
 
 | With the module | Without the module |
 | :--- | :--- |
-| The `EMA`, `Spread`, `Activity` detects | do not fire (`MoonHook` does not require the module — it needs PRO and MoonBonus) |
+| The `EMA`, `Spread`, `Activity` detects | do not fire. Automatic `MoonHook` has its own access check. |
 | Triggers: lighting `TriggerKey`, checking `TriggerByKey`, `TriggerKeysBL`, `SellByTriggerBL`, the system keys `201` / `202` | the conditions are **silently skipped**: the slave enters without the master, the Bitcoin shield blocks nothing |
 | Strategy sessions: `SessionPenaltyTime`, `SessionIncreaseOrder` / `SessionReduceOrder` | the limits are not applied |
 | `CustomEMA` formulas on entry and `SellByCustomEMA` on exit | are not checked |

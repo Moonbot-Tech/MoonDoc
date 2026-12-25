@@ -132,7 +132,7 @@ SellByTriggerBL=102 109
 ```
 
 ### Key setup rules and firing conditions:
-1. **The Autotrading module (PRO) or the terminal's global Emulation mode is a mandatory condition:**
+1. **The Autotrading module or the terminal's global Emulation mode is a mandatory condition:**
    * Even if the shield strategies `05A..05C` have their own `EmulatorMode = YES`, writing trigger keys, checking `TriggerKeysBL` and the emergency exit by `SellByTriggerBL` run **only with the Autotrading module active or the terminal's global Emulation mode enabled** (Menu → Emulation mode). Without them the shield's virtual order will not pass the keys and the working strategies will not check them — there will be no protection at all, and the terminal will not warn you about it.
    * **Order limit.** The virtual orders of shields `05A`/`05B` take up slots in the shared limit of simultaneous `MoonShot` orders; with a scout on hundreds of coins and without the “Unlimited orders” checkbox, the shields may run out of slots.
    * **Futures.** `AutoSell = NO` in blocks `05A`/`05B` works only on spot; on futures the parameter is hidden and forced to `YES`. There, after firing, the shield holds the virtual `BTC` position until it closes (with the default exit) and does not re-arm all that time — it will not see a second sell-off in a row. For futures, give the shields conditions for closing the virtual position (`SellPrice = 0.3`, `StopLoss = -0.3`); `MShotRepeatAfterBuy = YES` does not close the position: it is a repeat shot while the position is still open, within the `MShotRepeatWait` window, and it only lets the shield fire once more right after the first firing.

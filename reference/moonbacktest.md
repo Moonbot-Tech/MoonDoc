@@ -256,7 +256,7 @@ The calculator values open positions at the last mark, using trades until the fi
 
 - **Bid and ask** affect strategy prices and immediate execution. At submission a quote older than 50 ms is stale. A trade outside the spread can invalidate it sooner. Without a fresh quote the execution model uses nearby trades or waits for a price. Resting limit orders still need matching trades.
 - **Ticker** updates reference prices and smoothing for detectors such as MoonStrike. Without it the calculator models the midpoint from usable quotes or recent trades at the `TickerMS` cadence. It resumes modeling after three such intervals without a recorded update.
-- **Depth** is estimated even with bid and ask. For Walls, ChartWall and order book checks in Volumes the model uses volume traded at each price over the last 300 seconds. Include earlier trades for this window. A modeled wall cannot confirm the actual resting volume.
+- **Depth** is estimated even with bid and ask. For `WallsDetection` and order book checks in `Volumes` the model uses volume traded at each price over the last 300 seconds. Include earlier trades for this window. A modeled wall cannot confirm the actual resting volume.
 
 #### Liquidations and Activity
 

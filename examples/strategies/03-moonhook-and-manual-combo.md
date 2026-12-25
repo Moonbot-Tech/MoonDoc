@@ -3,7 +3,7 @@
 > **Official Moonbot documentation:** [MoonHook Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/moonhook-strategy-and-its-parameters) | [Manual Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/manual-strategy-and-its-parameters)  
 > **Related chapters:** [03. Spike hunting](../../concepts/03-spike-hunting-mechanics.md) | [06. Orders, take-profit, and stops](../../concepts/06-orders-exits-and-stops-cascade.md)
 
-> **Access.** `MoonHook` works in PRO together with the MoonBonus mode; the hook itself does not need the Autotrading module. The `CustomEMA` line in the standalone hook is a statistics collector: it writes values only with the Autotrading module or in the terminal's global Emulation mode.
+> **Access.** Automatic `MoonHook` uses MoonBonus. For a manual entry, check [manual hook access](../../concepts/03-spike-hunting-mechanics.md#manual-hook-access) on the trading core. Neither hook needs the Autotrading module. The `CustomEMA` line in the standalone hook is a statistics collector: it writes values only with the Autotrading module or in the terminal's global Emulation mode.
 
 ---
 
@@ -250,7 +250,7 @@ AllowedDrop=-10.0
 
 ## Checking the result
 
-* **Access:** PRO with the MoonBonus mode; the Autotrading module is needed only by the statistics collector in the standalone hook. Spot and futures (on futures, leverage of ×20 or more on the coin).
+* **Access.** Check the selected hook mode on the trading core. The Autotrading module is needed only by the statistics collector in the standalone hook. Spot and futures (on futures, leverage of ×20 or more on the coin).
 * **Start:** standalone hook — tick and start `03_MoonHook_Auto_v771`; manual — `Menu → Manual Trading → Use Manual Strategy`, select `03_Manual_RukaHook_Driver`, do not tick the slave.
 * **Works if:** a click in the order book produces an order with a green corridor band, and the log shows the line `Manual strategy 03_Manual_RukaHook_Driver turned into Hook 03B_MoonHook_Manual_Slave`; the standalone hook places a virtual `(E)` order only after a spike deeper than `2.2%` followed by a pullback.
 * **When the condition is not met:** in a calm market the standalone hook holds no orders; a manual hook not filled within 30 seconds is cancelled.

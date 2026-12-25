@@ -7,7 +7,7 @@
 
 ## 1. Strategy A: entering on a reversal after a deep fall (`CustomEMA`)
 
-> **The Autotrading module** (PRO) or the terminal's global Emulation mode is required: without them the `EMA` strategy does not detect, and `SellByCustomEMA` is not checked. The `EmulatorMode=YES` checkbox on the strategy does not replace the module.
+> **The Autotrading module** or the terminal's global Emulation mode is required: without them the `EMA` strategy does not detect, and `SellByCustomEMA` is not checked. The `EmulatorMode=YES` checkbox on the strategy does not replace the module.
 
 ### Trading idea and purpose of the template
 When a coin loses `12–20%` of its value in 15–60 minutes, placing limit orders against the fall without signs of a bounce is risky. The task of the **`06A_Deep_Bounce_EMA`** strategy is to pick situations after a steep price decline where the price has already pulled away from the low of the last quarter-hour on elevated volume, and to exit if the bounce failed and the price went back below the bottom.
@@ -117,7 +117,7 @@ On the decentralized exchange **Hyperliquid (`HL`)** the wallet address of the p
 1. Forms a signal in the direction of the tracked participant's position (`WatchSameDirection = YES`);
 2. With the Autotrading module (or in the terminal's global Emulation mode) activates the key **`TriggerKey = 77`**, which can start slave strategies.
 
-The coin is taken from the trade itself, so an open chart is not needed — it is enough for the coin to be in the terminal's Coins table. The strategy is available in the PRO version and on Hyperliquid in MoonBonus mode.
+The coin is taken from the trade itself, so an open chart is not needed — it is enough for the coin to be in the terminal's Coins table.
 
 > **Required before launch:** replace the placeholder address `0x0000000000000000000000000000000000000000` in the `WatchAddress` field with the real 42-character hex address of the tracked Hyperliquid wallet. Several addresses are listed in the same field separated by spaces or commas — this is the strategy's address book. The terminal maintains the file `data\HLAddrBook.txt` itself as a reference of “address → name” labels; addresses written only there are not tracked. After adding or changing an address, click **“Start Checked”**: the address subscription is refreshed when the strategy is saved and on start.
 
@@ -200,7 +200,7 @@ UseTakeProfit=YES
 * **When the condition is not met:** on a coin without a fall deeper than `12%` from the hourly high, the line shows the unmet `MAX(60m,1s)<-12`, and there are no orders.
 
 **06B**
-* **Access:** a connection to Hyperliquid; the PRO version or MoonBonus mode; key `77` — only with the Autotrading module or in the terminal's global Emulation mode.
+* **Access.** Use a Hyperliquid core that offers `Watcher` and confirm the strategy is running. Key `77` requires the Autotrading module or the terminal's global Emulation mode.
 * **Replace:** the placeholder address in `WatchAddress` with a real one, then click “Start Checked”.
 * **Works if:** the address's trades are marked with arrows on the coin's chart, and the `Watcher` table shows the address's position with its sign; on an opening above the thresholds, the strategy places a virtual order `(E)`.
 * **When the condition is not met:** the whale's position closings and batches smaller than `WatchMinVolume` give no signal.

@@ -15,7 +15,7 @@ This group sets the strategy's name and working algorithm (`SignalType`), the re
 | :--- | :--- | :--- |
 | **`StrategyName`** | `string · ''` | Name of the strategy. `Combo` and `UseHookStrategy` look it up without regard to case. The kernel can store two strategies under one name; what that does to those links, and the refusal on Station MCP in published MoonTerminal v0.66.0, is in the [Station guide](../station-mcp-guide.md#strategies). |
 | **`Comment`** | `string · ''` | Free-form text note for the strategy (does not affect trading). |
-| **`SignalType`** | `string · 'DropsDetection'` | The strategy's working detect algorithm (one of 23 types). When the type is changed in the editor, the fields of the other algorithms are kept in the profile in an inactive state. |
+| **`SignalType`** | `string · 'DropsDetection'` | The strategy type. Check the [current choices on the core](../../concepts/02-detect-pipeline-and-signals.md#10-strategy-access-and-the-autotrading-module). When the type is changed in the editor, the fields of the other algorithms are kept in the profile in an inactive state. |
 | **`LastEditDate`** | `string · ''` | Date and time the strategy was last saved, `yyyy-mm-dd hh:nn`, filled in by the terminal. In MoonTerminal through published **v0.65.13**, a copy saved from [Strategy Tuning](../../concepts/08-testing-debugging-and-analytics.md#the-strategy-tuner-in-moonterminal) keeps the source strategy's date. Published **v0.66.0** writes the current minute on the target core's wall clock, or in this computer's time zone when that core's offset has never been measured. The version list's time is a separate observation ([chapter 08](../../concepts/08-testing-debugging-and-analytics.md#strategy-version-history)). |
 | **`ChannelName`** | `string · ''` | Only for `Telegram`: the name of the monitored Telegram channel. The special value `MoonNews` connects the Moon News system news feed (requires an active subscription on the kernel). |
 | **`ChannelKey`** | `string · ''` | Only for `Telegram`: the signal keyword (`buy`, `moon_1..moon_20`). For the `MoonNews` channel — a list of categories without `#`, separated by commas or spaces (`Listing`, `Delisting`, etc.; an empty field accepts any news; enabling `MultiTokens=YES` is recommended). |
@@ -82,7 +82,6 @@ Several service settings are set only in the `MoonBot.ini` file in the terminal 
 | :--- | :---: | :--- |
 | `[Special]` **`KeepOrdersAfterCrash`** | `0` | With `1`, the terminal does not cancel open `Buy` orders at startup after a crash or an OS reboot, or on an automatic stop due to an API ban. |
 | `[Special]` **`CopyFullStrategyText`** | `0` | With `1`, copying a strategy to the clipboard exports all fields **of the current strategy type**, not only those differing from the defaults. |
-| `[Special]` **`Use_sk_ChartWall`** | `0` | With `1`, the experimental `ChartWall` detect appears in the strategy type list. |
 | `[Special]` **`SpecialBinanceEndPoint`** | `0` | Switch to an alternative Binance API address; enable only when instructed by support. |
 | `[Charts]` **`MaxOpenedCharts`** | `20` | Limit on simultaneously open chart windows, `1..50`. |
 

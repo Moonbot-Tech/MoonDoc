@@ -3,7 +3,7 @@
 > **Official Moonbot documentation:** [MoonShot Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/moonshot-strategy-and-its-parameters)  
 > **Related chapters:** [03. Spike hunting](../../concepts/03-spike-hunting-mechanics.md) | [01. Coin selection for scalping](../../concepts/01-market-selection-and-filters.md)
 
-> **What works without the module.** `MoonShot` also runs in the Free version (real orders, up to 30 active). The `CustomEMA` line (statistics collector) and the session thresholds (`SessionStratMin` / `SessionStratMax`, `SessionPenaltyTime`) work only with the Autotrading module or in the terminal's global Emulation mode: without them the template trades, but the collector stays silent and the session limits are not applied.
+> **What works without the module.** `MoonShot` can place real orders even on a free account. Check the active order limit on your trading core. The `CustomEMA` line (statistics collector) and the session thresholds (`SessionStratMin` / `SessionStratMax`, `SessionPenaltyTime`) work only with the Autotrading module or in the terminal's global Emulation mode: without them the template trades, but the collector stays silent and the session limits are not applied.
 
 ---
 
@@ -278,7 +278,7 @@ CustomEMA=EMA(5s,1s)>-888 AND EMA(60s,1s)>-888 AND MAX(15m,1s)>-888 AND Vol(1h,5
 
 ## Checking the result
 
-* **Access:** Free or PRO; the statistics collector and sessions need the Autotrading module or the terminal's global Emulation mode. Spot and futures; on futures, leverage of ×20 or more on the coin, or your own `MinLeverage` value.
+* **Access.** Basic MoonShot needs no Autotrading module. The statistics collector and sessions need the Autotrading module or the terminal's global Emulation mode. Spot and futures; on futures, leverage of ×20 or more on the coin, or your own `MinLeverage` value.
 * **Replace:** `OrderSize` to match your balance; for real trading, `EmulatorMode=NO`.
 * **Start:** paste the whole block (both strategies), tick both and start them.
 * **Works if:** the chart of a selected coin shows virtual orders marked `(E)` at `1.7%` and `3.8%` below the price; the corridor boundaries are shown by right-clicking Filters on charts → `Show MoonShot price corridor`.

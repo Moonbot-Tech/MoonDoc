@@ -1,6 +1,6 @@
 # Moonbot — documentation on scalping, trading algorithms and strategy parameters (FVersion=12)
 
-> The official knowledge base of the Moonbot trading terminal (https://moonbot.pro). It covers scalping and autotrading algorithms, ready-made strategy templates in the `##Begin_Strategy ... ##End_Strategy` format, 490 strategy parameters, and kernel settings exposed through MoonProto.
+> The official knowledge base of the Moonbot trading terminal (https://moonbot.pro). It covers scalping and autotrading algorithms, ready-made strategy templates in the `##Begin_Strategy ... ##End_Strategy` format, 487 strategy parameters, and kernel settings exposed through MoonProto.
 
 To connect Codex, Claude or ChatGPT to a user's MoonStation, start with [Connection and permissions](https://github.com/Moonbot-Tech/MoonDoc/blob/main/reference/station-mcp-guide.md#connection-and-permissions). It explains where to get the Station address, when to use an OpenAI tunnel, how the owner grants access and how to verify the connection.
 
@@ -10,13 +10,13 @@ For live operations through Station MCP / ActiveLib, start with the [Station MCP
 
 Before composing or analyzing a strategy, read these three documents:
 - [AI guide and default values (AI_GUIDE.md)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/AI_GUIDE.md): the mandatory structure of the `##Begin_Strategy ... ##End_Strategy` block, dangerous defaults when lines are omitted, and the verification checklist.
-- [Strategy type selection guide by task (strategy-selection-guide.md)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/strategy-selection-guide.md): the table “Trading task → Which SignalType to choose → Meaning · Parameters · Template” and an overview of all 23 `SignalType` values.
+- [Strategy type selection guide by task (strategy-selection-guide.md)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/strategy-selection-guide.md): the table “Trading task → Which SignalType to choose → Meaning · Parameters · Template” and an overview of the documented `SignalType` values.
 - [Common configuration mistakes and traps (silent-killers-and-traps.md)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/silent-killers-and-traps.md): incompatible parameter combinations across tabs and how to diagnose them.
 
-## Parameter reference by tab (490 parameters including the 7.77 A1 test build, FVersion=12)
+## Parameter reference by tab (487 parameters including the 7.77 A1 test build, FVersion=12)
 
 For a targeted parameter lookup, load only the thematic section you need instead of the whole base:
-- [Alphabetical tabular index of all 490 parameters (index.tsv)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/params/index.tsv): `ParamName`, `Tab`, `Type`, `Default`, `File`, `ShortMeaning`. Parameter names are case-sensitive (`buyPrice`, not `BuyPrice`).
+- [Alphabetical tabular index of all 487 parameters (index.tsv)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/params/index.tsv): `ParamName`, `Tab`, `Type`, `Default`, `File`, `ShortMeaning`. Parameter names are case-sensitive (`buyPrice`, not `BuyPrice`).
 - [Overview of parameter interaction by trade phase (parameters-by-lifecycle.md)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/parameters-by-lifecycle.md): the `Requires / Overrides / Disabled by` matrix.
 - [01. Coin lists and market selection filters (01-filters-and-coins.md)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/params/01-filters-and-coins.md): `CoinsWhiteList`, `DynWL/DynBL`, `Ignore*`, `CustomEMA`, `Volume`, `Delta`, `Price`, `Time`, `Ping`, `MinPriceGap`, `MaxPriceGap`, `MaxTradesAge`.
 - [02. Detect algorithm parameters by strategy type (02-detectors-and-signals.md)](https://raw.githubusercontent.com/Moonbot-Tech/MoonDoc/main/reference/params/02-detectors-and-signals.md): separate sections for `MoonShot`, `MoonHook`, `UseHookStrategy`, `MoonStrike`, `Spread`, `Pumps`, `Drops`, `Walls`, `WallsDetection`, `Activity`, `Volumes`, `Waves`, `Delta`, `Liquidations`, `Combo`, `TopMarket`, `Watcher`.

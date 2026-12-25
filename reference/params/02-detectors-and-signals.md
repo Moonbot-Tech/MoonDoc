@@ -3,7 +3,7 @@
 > **Conceptual background:** [The detect pipeline and strategy families](../../concepts/02-detect-pipeline-and-signals.md) · [Spike hunting mechanics: MoonShot, MoonHook, MoonStrike](../../concepts/03-spike-hunting-mechanics.md)  
 > **Reference navigation:** [Overview by trade phase](../parameters-by-lifecycle.md) · [Alphabetical index (TSV)](index.tsv) · [Filters and CustomEMA](01-filters-and-coins.md) · [Telegram, UDP, and general settings](08-ui-system-and-migrations.md)
 
-This section contains all 197 strategy-specific parameters of the detect algorithms (the `Strategy Settings` tab), split into 9 thematic strategy groups. The parameters of the `Telegram`/`UDP`/`Manual` strategies are in the [general settings section](08-ui-system-and-migrations.md), and the `EMA` strategy formulas (`CustomEMA`) are in the [filters reference](01-filters-and-coins.md).
+This section covers 194 public detector parameters (the `Strategy Settings` tab), split into 9 thematic strategy groups. The parameters of the `Telegram`/`UDP`/`Manual` strategies are in the [general settings section](08-ui-system-and-migrations.md), and the `EMA` strategy formulas (`CustomEMA`) are in the [filters reference](01-filters-and-coins.md).
 
 ---
 
@@ -78,7 +78,7 @@ All terms are non-negative and only move the order deeper; only `MShotAddMarkDel
 | **`HookPartFilledDelay`** | `int · 0` | Delay before canceling a partially filled `Buy` order, in milliseconds (`0` — the remainder is canceled immediately). |
 | **`HookRepeatIfProfit`** | `double · 0` | Re-arm threshold with `HookRepeatAfterSell = YES`: the closed trade's profit must be strictly greater (`0` — any profitable trade; zero and losing trades do not produce a repeat). With an order grid, a single order is re-placed. |
 | **`HookRepeatAfterSell`** | `bool · NO` | Automatically place a repeated `MoonHook` order after the take-profit closes (subject to `HookRepeatIfProfit`). |
-| **`UseHookStrategy`** | `string · ''` | In the `Manual` strategy (`Strategy settings` tab): the name of the slave `MoonHook` that tracks the manual order inside the corridor, sets the take-profit from the click depth, and re-arms the hook. On save, the slave is switched to slave mode: `AutoBuy` is enabled, `OrderSize` is zeroed, and the start checkbox is cleared. Placing the hook requires PRO and MoonBonus; without them the buy is not placed. With `HookPriceDistance = 0` a permitted order stays manual. |
+| **`UseHookStrategy`** | `string · ''` | In the `Manual` strategy (`Strategy settings` tab): the name of the slave `MoonHook` that tracks the manual order inside the corridor, sets the take-profit from the click depth, and re-arms the hook. On save, the slave is switched to slave mode: `AutoBuy` is enabled, `OrderSize` is zeroed, and the start checkbox is cleared. Check [manual hook access](../../concepts/03-spike-hunting-mechanics.md#manual-hook-access) on the trading core. With `HookPriceDistance = 0` a permitted order stays manual. |
 
 ---
 
@@ -162,11 +162,9 @@ The `Spread` strategy divides the `TimeInterval` window into `PriceIntervals` eq
 
 ---
 
-## 6. WallsDetection and ChartWall strategies — order book walls
+## 6. WallsDetection and order book walls
 
-These are two different strategies with different parameters. **`WallsDetection`** looks for a large cluster of limit orders (a wall) on the `BID` side of the order book with volume `WallBuyVolume` (and at least `WallBuyVolToDailyVol %` of the daily volume) with no comparable opposing wall on the `ASK` side, after the price has been flat for some time; checked at the close of five-minute candles. **`ChartWall`** is an experimental detect, hidden by default (enabled with the `Use_sk_ChartWall` key in the `[Special]` section of `MoonBot.ini`): it sums **all** the volume on one side of the order book within a band of `WallSpread %` from the best price and fires when the sum exceeds `WallSize`; checked on every order book update of an open chart. After the detect the order is placed in the usual way — `ChartWall` has no tracking of the order “at the wall” and no cancellation when the wall gets eaten.
-
-`WallsDetection` parameters:
+**`WallsDetection`** checks for a concentration of bids after a flat period. At the close of a five-minute candle it compares the total bid volume in the selected range with `WallBuyVolume` and `WallBuyVolToDailyVol`, and limits opposing asks with `WallSellVolToBuy`. The volume can come from several price levels. A single order book update does not establish a detect.
 
 | Parameter | Type · Default | Meaning, formula and key interactions |
 | :--- | :--- | :--- |
@@ -177,14 +175,6 @@ These are two different strategies with different parameters. **`WallsDetection`
 | **`WallBuyVolToDailyVol`** | `double · 0` | The same total `BID` volume (see `WallBuyVolume`) must exceed this `%` of the coin's daily trading volume. |
 | **`WallSellVolToBuy`** | `double · 0` | Ceiling of the total `ASK` volume in the order book (up to the `WallSellVolDeep` height) in `%` of the found `BID` volume. The comparison is strict: zero (the default) does not disable the detect but blocks it. |
 | **`WallSellVolDeep`** | `double · 0` | Height of the `ASK` side scan in `%` — up from the upper edge of the shelf (the highest of the candle lows), not from the current price; the `ASK` volume up to this height is compared via `WallSellVolToBuy`. |
-
-`ChartWall` parameters:
-
-| Parameter | Type · Default | Meaning, formula and key interactions |
-| :--- | :--- | :--- |
-| **`WallSize`** | `double · 0` | Threshold of the total order book volume (in the quote currency) within the `WallSpread` band from the best price: the detect fires when the volume exceeds the threshold. |
-| **`WallSpread`** | `double · 0` | Width of the order book band from the best price in `%` within which the volume is summed. |
-| **`RedWall`** | `bool · NO` | Which side of the order book to sum: `YES` — `ASK` (red wall), `NO` — `BID` (green wall). The trade direction is set separately by the `Short` parameter and by what the market allows — the order book side does not determine it. |
 
 ---
 
@@ -260,7 +250,7 @@ Four classic families compare volume and price dynamics across a series of inter
 
 ## 8. Liquidations, Combo, TopMarket, and Alerts strategies
 
-`Liquidations` is available in PRO on futures markets with a liquidation feed supported by the terminal, including Binance and Bybit; the detect needs at least two liquidations in the coin's history.
+`Liquidations` needs a supported futures liquidation feed, such as Binance or Bybit, and at least two liquidations in the coin's history.
 
 The group brings together specialized detectors: catching cascades of forced liquidations (`Liquidations`), linking two strategies that fired one after another on the same coin (`Combo`), entering on the leader by 15-minute range (`TopMarket`), and firing on chart alert lines (`Alerts`).
 
@@ -290,7 +280,7 @@ The group brings together specialized detectors: catching cascades of forced liq
 
 The `Watcher` strategy subscribes to the trades of specified on-chain addresses (`0x...`) on Hyperliquid and opens a position in sync with the large player or against them. How it works:
 1. The subscription is to the address's own fills, not to a coin: the coin is taken from each incoming trade, so its chart does not need to be open — it is enough for the coin to be in the terminal's Coins table. The address book is assembled from all running `Watcher` strategies and is updated when a strategy is saved and on `Start`.
-2. In a kernel + client setup, the detect of the marked strategies runs on the kernel regardless of `AutoBuy`; the client only displays the trades of the watched addresses on the chart. The strategy is available in the PRO version and on Hyperliquid in MoonBonus mode.
+2. In a kernel + client setup, the detect of the marked strategies runs on the kernel regardless of `AutoBuy`; the client only displays the trades of the watched addresses on the chart.
 3. Trades of one address on one coin that arrive as a batch are summed by volume: the batch volume is compared against `WatchMinVolume`, while the absolute starting position plus volume is compared against `WatchMinPosition`; the check may run for individual fills inside the batch — each with its own starting position.
 
 | Parameter | Type · Default | Meaning, formula and key interactions |
