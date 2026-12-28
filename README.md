@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://moonbot.pro">
+  <a href="https://moonbot.pro/?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_logo">
     <img src="assets/moonbot-logo-full.svg" alt="Moonbot" width="210">
   </a>
 </p>
@@ -11,23 +11,23 @@
 </p>
 
 <p align="center">
-  <a href="https://moonbot.pro"><img src="https://img.shields.io/badge/Moonbot-Windows%20%C2%B7%20Linux-4C6EF5" alt="Download Moonbot: Windows terminal and Linux kernel"></a>
-  <a href="https://moonterminal.pro/"><img src="https://img.shields.io/badge/MoonTerminal-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-4C6EF5" alt="MoonTerminal: Windows · macOS · Linux"></a>
-  <a href="https://moonbot.pro/news/releases"><img src="https://img.shields.io/badge/releases-latest-1971C2" alt="Latest Moonbot releases"></a>
-  <a href="https://moonbot.pro/moonbot-pro"><img src="https://img.shields.io/badge/editions-Demo%20%C2%B7%20Free%20%C2%B7%20PRO-2B8A3E" alt="Editions: Demo · Free · PRO"></a>
+  <a href="https://moonbot.pro/?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_badge"><img src="https://img.shields.io/badge/Moonbot-Windows%20%C2%B7%20Linux-4C6EF5" alt="Download Moonbot: Windows terminal and Linux kernel"></a>
+  <a href="https://moonterminal.pro/?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_badge"><img src="https://img.shields.io/badge/MoonTerminal-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-4C6EF5" alt="MoonTerminal: Windows · macOS · Linux"></a>
+  <a href="https://moonbot.pro/version-history?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_badge"><img src="https://img.shields.io/badge/releases-latest-1971C2" alt="Latest Moonbot releases"></a>
+  <a href="https://moonbot.pro/moonbot-pro?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_badge"><img src="https://img.shields.io/badge/editions-Demo%20%C2%B7%20Free%20%C2%B7%20PRO-2B8A3E" alt="Editions: Demo · Free · PRO"></a>
   <a href="https://t.me/MoonBotNews"><img src="https://img.shields.io/badge/telegram-MoonBotNews-229ED9" alt="Telegram: MoonBotNews"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-CC%20BY%204.0%20%C2%B7%20MIT-868E96" alt="License: CC BY 4.0 · MIT"></a>
 </p>
 
 <p align="center">
-  <a href="https://moonbot.pro">moonbot.pro</a> &middot;
-  <a href="https://moonbot.pro/documentation">Documentation</a> &middot;
-  <a href="https://moonbot.pro/education">MoonAcademy</a> &middot;
-  <a href="https://stat.moonbot.pro">Trading statistics</a>
+  <a href="https://moonbot.pro/?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_nav">moonbot.pro</a> &middot;
+  <a href="https://moonbot.pro/documentation?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_nav">Documentation</a> &middot;
+  <a href="https://moonbot.pro/education?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_nav">MoonAcademy</a> &middot;
+  <a href="https://moonbot.pro/statistic?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_stats">Trading statistics</a>
 </p>
 
 <p align="center">
-  <a href="https://moonbot.pro">
+  <a href="https://moonbot.pro/?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_screenshot">
     <img src="assets/terminal-hero.jpg" width="840" alt="The Moonbot trading terminal interface">
   </a>
 </p>
@@ -44,7 +44,7 @@ The terminal connects directly via API to **Binance, Bybit, OKX, Gate.io, Bitget
 
 | Your goal | Where to go |
 | :--- | :--- |
-| **Learn the interface and try the terminal in action** | [Download Moonbot](https://moonbot.pro) &rarr; go through [Getting Started](https://moonbot.pro/begin) &rarr; turn on **Emulation mode**, where trades are simulated on the real market feed without sending orders to the exchange |
+| **Learn the interface and try the terminal in action** | [Download Moonbot](https://moonbot.pro/?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_start) &rarr; go through [Getting Started](https://moonbot.pro/begin?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_start) &rarr; turn on **Emulation mode**, where trades are simulated on the real market feed without sending orders to the exchange |
 | **Understand the logic of scalping, detects and autotrading** | Go to [Trading algorithms and terminal mechanics (`concepts/`)](#part-1-trading-algorithms-and-terminal-mechanics-concepts) — from reading the order book and selecting coins to configuring strategies and controlling risk |
 | **Study ready-made strategy configurations** | Open the [Strategy examples (`examples/strategies/`)](#part-2-ready-made-strategy-templates-examplesstrategies) library with configurations for manual, semi-automatic and automatic trading |
 | **Use the parameter reference or connect an AI** | Use the [Technical reference (`reference/`)](#part-3-technical-reference-of-parameters-and-protocols-reference) and the ready-made context for configuring strategies with AI assistants |
@@ -79,7 +79,7 @@ The terminal connects directly via API to **Binance, Bybit, OKX, Gate.io, Bitget
   <img src="assets/stats-current-month.svg" width="720" alt="Daily result of Moonbot users for November 2026, USD">
 </p>
 
-<sub>Daily net result of public statistics participants, $, November 1–30, 2026. Source: <a href="https://stat.moonbot.pro/">stat.moonbot.pro</a> (voluntary anonymized telemetry from terminals with statistics sending enabled). Full daily table: <a href="stats/2026-11.md"><code>stats/2026-11.md</code></a>.</sub>
+<sub>Daily net result of public statistics participants, $, November 1–30, 2026. Source: <a href="https://moonbot.pro/statistic?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_stats">stat.moonbot.pro</a> (voluntary anonymized telemetry from terminals with statistics sending enabled). Full daily table: <a href="stats/2026-11.md"><code>stats/2026-11.md</code></a>.</sub>
 
 <details>
 <summary><b>Volume and trades over the last 6 completed months (total since March 2019: $166.1 billion+ · 206.9 million+ orders)</b></summary>
@@ -93,7 +93,7 @@ The terminal connects directly via API to **Binance, Bybit, OKX, Gate.io, Bitget
 | July 2026 | $870 851 340 | 1 733 426 |
 | June 2026 | $1 390 033 760 | 1 775 917 |
 
-<sub>Full archive since March 2019: <a href="stats/README.md"><code>stats/README.md</code></a> and <a href="https://stat.moonbot.pro/">stat.moonbot.pro</a>.</sub>
+<sub>Full archive since March 2019: <a href="stats/README.md"><code>stats/README.md</code></a> and <a href="https://moonbot.pro/statistic?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_stats">stat.moonbot.pro</a>.</sub>
 </details>
 <!-- STATS:END -->
 
@@ -145,7 +145,7 @@ A collection of working configurations in the standard Moonbot import format (`#
 | [**`05. Protection against Bitcoin sell-offs and delistings`**](examples/strategies/05-btc-dump-shield-and-delist-guard.md) | Protection that cancels buy orders and pauses long strategies on a sharp BTC drop, closes positions on a strong drop and blocks a coin on delisting news (a safety net on top of the filters) | The Autotrading module |
 | [**`06. Bounce from the global low and monitoring large players`**](examples/strategies/06-deep-bounce-and-hl-watcher.md) | Finding the reversal point after a deep drop in an asset, and tracking the trades of large wallets on the Hyperliquid blockchain (`Watcher`) | 06A requires the Autotrading module. For 06B check Watcher on Hyperliquid. The trigger key requires the module |
 
-> Links via trigger keys, `CustomEMA` / `SellByCustomEMA` formulas, strategy sessions and MoonShot repeat entries are checked by the terminal only with the [Autotrading](https://moonbot.pro/moonbot-pro/modules/autotrading) module or in the global Emulator mode. Without it, the slave strategy does not wait for the master's signal and can enter without this restriction, and a filter formula does not restrict entry. A free account can place real orders. Check [strategy access](concepts/02-detect-pipeline-and-signals.md#10-strategy-access-and-the-autotrading-module) on the core that will trade.
+> Links via trigger keys, `CustomEMA` / `SellByCustomEMA` formulas, strategy sessions and MoonShot repeat entries are checked by the terminal only with the [Autotrading](https://moonbot.pro/moonbot-pro/modules/autotrading?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_readme) module or in the global Emulator mode. Without it, the slave strategy does not wait for the master's signal and can enter without this restriction, and a filter formula does not restrict entry. A free account can place real orders. Check [strategy access](concepts/02-detect-pipeline-and-signals.md#10-strategy-access-and-the-autotrading-module) on the core that will trade.
 
 ### Part 3. Technical reference of parameters and protocols (`reference/`)
 
@@ -194,14 +194,14 @@ To build a settings panel, use the [kernel settings reference](reference/setting
 
 ### MoonTerminal: a desktop interface built on MoonProto
 
-[**MoonTerminal**](https://moonterminal.pro/) brings charts, orders, reports and strategies from several Moonbot cores into one desktop window. The cores place orders and keep trading when the desktop client closes. Current downloads support **Windows**, **macOS** and **x86-64 Linux**; the site provides installation instructions, an interface guide and FAQ.
+[**MoonTerminal**](https://moonterminal.pro/?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_readme) brings charts, orders, reports and strategies from several Moonbot cores into one desktop window. The cores place orders and keep trading when the desktop client closes. Current downloads support **Windows**, **macOS** and **x86-64 Linux**; the site provides installation instructions, an interface guide and FAQ.
 
 MoonStation, the server component of MoonTerminal, includes an MCP server for Codex, Claude and ChatGPT. Use it to read reports and logs from your trading cores. In MoonTerminal you choose which cores to share and whether the assistant can manage strategies, trade or change settings on each one. [Connect an AI assistant to your Station](reference/station-mcp-guide.md#connection-and-permissions)
 
 MoonTerminal's chart figures help with visual analysis and remain local to the terminal. They do not place orders or become inputs to core strategies; see [kernel and client roles](concepts/07-kernel-vps-and-infrastructure.md#kernel-and-client-who-does-what). For server trading, install the [native Linux core](reference/linux-installation.md) or use the Windows Moonbot terminal as a core.
 
 <p align="center">
-  <a href="https://moonterminal.pro/">
+  <a href="https://moonterminal.pro/?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_screenshot">
     <img src="assets/moonterminal-main.png" width="840" alt="MoonTerminal trading interface with charts, orders, reports and assets">
   </a>
 </p>
@@ -254,12 +254,12 @@ My task: [describe your trading idea, attach the strategy text or a question]
 
 ## Official resources and community
 
-* [**Official website and terminal download**](https://moonbot.pro) &middot; [**Documentation**](https://moonbot.pro/documentation) &middot; [**MoonAcademy training**](https://moonbot.pro/education)
-* [**MoonTerminal**](https://moonterminal.pro/) — downloads, the interface guide and FAQ
-* [**News and updates channel (`@MoonBotNews`)**](https://t.me/MoonBotNews) &middot; [**User trades (`@MoonBot_Profit`)**](https://t.me/MoonBot_Profit) &middot; [**Public statistics (`stat.moonbot.pro`)**](https://stat.moonbot.pro)
+* [**Official website and terminal download**](https://moonbot.pro/?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_links) &middot; [**Documentation**](https://moonbot.pro/documentation?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_links) &middot; [**MoonAcademy training**](https://moonbot.pro/education?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_links)
+* [**MoonTerminal**](https://moonterminal.pro/?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_links) — downloads, the interface guide and FAQ
+* [**News and updates channel (`@MoonBotNews`)**](https://t.me/MoonBotNews) &middot; [**User trades (`@MoonBot_Profit`)**](https://t.me/MoonBot_Profit) &middot; [**Public statistics (`stat.moonbot.pro`)**](https://moonbot.pro/statistic?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_stats)
 
 ---
 
 <p align="center">
-  <strong>Moonbot</strong> &middot; Professional cryptocurrency trading terminal &middot; <a href="https://moonbot.pro">moonbot.pro</a>
+  <strong>Moonbot</strong> &middot; Professional cryptocurrency trading terminal &middot; <a href="https://moonbot.pro/?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_footer">moonbot.pro</a>
 </p>

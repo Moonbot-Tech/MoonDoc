@@ -1,6 +1,6 @@
 # Install the Moonbot kernel on a Linux VPS
 
-The native Linux kernel runs Moonbot on a server without a desktop. Connect to it from Moonbot for Windows or [MoonTerminal](https://moonterminal.pro/); trading continues when you close the client or disconnect SSH.
+The native Linux kernel runs Moonbot on a server without a desktop. Connect to it from Moonbot for Windows or [MoonTerminal](https://moonterminal.pro/?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference); trading continues when you close the client or disconnect SSH.
 
 This guide covers **Moonbot 7.75**. For monitoring, logs, exchange changes and updates after installation, see [Linux kernel commands](linux-kernel-commands.md).
 
@@ -16,7 +16,7 @@ Use the full distribution for a new installation: `botupdate.zip` is an update p
 | [MoonTerminal wizard](#use-moonterminal) | Full Linux release; optional demo settings on a new core | Set up a new kernel from the terminal |
 | [Manual SSH installation](#install-manually-over-ssh) | Full Linux release | Set up a fresh kernel with CLI commands |
 
-The older [Moonbot for Linux package based on Wine](https://moonbot.pro/moonbot-pro/download/linux) runs the Windows desktop application. It is a separate installation route, not this native kernel.
+The older [Moonbot for Linux package based on Wine](https://moonbot.pro/moonbot-pro/download/linux?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference) runs the Windows desktop application. It is a separate installation route, not this native kernel.
 
 ## Prepare the VPS
 

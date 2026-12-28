@@ -1,7 +1,7 @@
 # Critical strategy configuration errors, parameter limits and atypical Moonbot scenarios
 
 > **Purpose of this document:** A consolidated reference of critical configuration errors, limits on valid value ranges and atypical trading scenarios in the Moonbot terminal (`v7.71`).  
-> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation) | [Education](https://moonbot.pro/education)
+> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference) | [Education](https://moonbot.pro/education?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference)
 
 ---
 

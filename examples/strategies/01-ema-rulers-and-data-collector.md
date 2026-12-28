@@ -1,6 +1,6 @@
 # Template 01: CustomEMA diagnostic rulers and a market telemetry collector
 
-> **Official Moonbot documentation:** [EMA Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/ema-strategy-and-its-parameters) | ["Filters on charts" Button (funnel icon)](https://moonbot.pro/documentation/main-terminal-window-with-advanced-settings/funnel-button)  
+> **Official Moonbot documentation:** [EMA Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/ema-strategy-and-its-parameters?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples) | ["Filters on charts" Button (funnel icon)](https://moonbot.pro/documentation/main-terminal-window-with-advanced-settings/funnel-button?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples)  
 > **Related chapters:** [05. CustomEMA formulas](../../concepts/05-ema-geometry-and-formulas.md) | [08. Testing and debugging strategies](../../concepts/08-testing-debugging-and-analytics.md)
 
 > **Requires the Autotrading module** or the terminal's global Emulation mode (Menu → Emulation mode). Without them `CustomEMA` formulas are not evaluated: the ruler shows nothing, the collector writes nothing, and the terminal gives no warning about it. The strategy's own `EmulatorMode=YES` checkbox does not replace the module.

@@ -1,7 +1,7 @@
 # Decoding `logs/LOG_YYYY-MM-DD.log` entries and exchange error codes
 
 > **Purpose of this document:** A reference of exchange response codes and diagnostic messages in the Moonbot terminal log (`v7.71`).  
-> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation) | [Education](https://moonbot.pro/education)  
+> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference) | [Education](https://moonbot.pro/education?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference)  
 > **Related chapters:** [06. Orders, take-profits and the stop cascade](../concepts/06-orders-exits-and-stops-cascade.md) | [07. Kernel, VPS and infrastructure](../concepts/07-kernel-vps-and-infrastructure.md)
 
 ---

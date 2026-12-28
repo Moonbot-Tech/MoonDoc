@@ -2,7 +2,7 @@
 
 ## `update_stats.py` — public statistics
 
-Fetches the public JSON from [stat.moonbot.pro](https://stat.moonbot.pro/) and updates:
+Fetches the public JSON from [stat.moonbot.pro](https://moonbot.pro/statistic?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_stats) and updates:
 
 - `assets/stats-current-month.svg` — the daily result chart for the last completed calendar month;
 - `stats/YYYY-MM.md` and `stats/README.md` — the monthly snapshot and the 12-month summary;

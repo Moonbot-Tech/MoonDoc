@@ -1,6 +1,6 @@
 # Template 06: Entering on a reversal after a deep fall (CustomEMA) and tracking large players on Hyperliquid (Watcher)
 
-> **Official Moonbot documentation:** [EMA Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/ema-strategy-and-its-parameters) | [Watcher Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/watcher-strategy-and-its-parameters)  
+> **Official Moonbot documentation:** [EMA Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/ema-strategy-and-its-parameters?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples) | [Watcher Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/watcher-strategy-and-its-parameters?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples)  
 > **Related chapters:** [05. CustomEMA formulas](../../concepts/05-ema-geometry-and-formulas.md) | [02. Finding trading situations: detects and Watcher](../../concepts/02-detect-pipeline-and-signals.md)
 
 ---

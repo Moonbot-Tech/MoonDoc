@@ -1,7 +1,7 @@
 # `MoonCMD` protocol specification: UDP control, `HMAC-SHA256` signature, `GZip-JSON` and trade chart export
 
 > **Purpose of this document:** The technical specification of the `MoonCMD` protocol for external automation, the `Moonbot Commander` system, Python/PowerShell scripts and Moonbot analytics collectors (`v7.71`).  
-> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation) | [Education](https://moonbot.pro/education)  
+> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference) | [Education](https://moonbot.pro/education?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference)  
 > **Ready-made client example:** [`examples/integrations/mooncmd-python-client/`](../examples/integrations/mooncmd-python-client/)
 
 ---

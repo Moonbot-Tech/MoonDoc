@@ -1,6 +1,6 @@
 # Choosing a trading strategy: from the task to the algorithm, parameters and template
 
-> **Official Moonbot documentation:** [What Is Autotrading in Moonbot](https://moonbot.pro/begin/simple-auto-trading/what-is-autotrading-in-moonbot) | [Full technical reference](https://moonbot.pro/documentation)  
+> **Official Moonbot documentation:** [What Is Autotrading in Moonbot](https://moonbot.pro/begin/simple-auto-trading/what-is-autotrading-in-moonbot?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference) | [Full technical reference](https://moonbot.pro/documentation?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference)  
 > **Related sections:** [02. Finding trading situations: detects and signals](../concepts/02-detect-pipeline-and-signals.md) | [03. Spike hunting: MoonShot, MoonHook and MoonStrike](../concepts/03-spike-hunting-mechanics.md) | [Parameter reference by tab](params/) | [Strategy template catalog](../examples/strategies/README.md)
 
 ---

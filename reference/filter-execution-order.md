@@ -1,7 +1,7 @@
 # The order in which the Moonbot terminal checks filters
 
 > The first failed check explains a rejected entry. Order matters when several conditions fail on the same market.
-> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation) | [Education](https://moonbot.pro/education)  
+> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference) | [Education](https://moonbot.pro/education?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference)  
 > **Related chapter:** [01. Market selection, the filter cascade and Filters on charts](../concepts/01-market-selection-and-filters.md)
 
 ---

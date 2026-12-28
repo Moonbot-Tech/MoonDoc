@@ -1,6 +1,6 @@
 # 01. Coin selection for scalping and the market filter system
 
-> **Official Moonbot documentation:** [“Markets Table” Overview](https://moonbot.pro/documentation/show-markets-button-and-marketstable-window/markets-table-overview) | [Trading Volume and Its Importance](https://moonbot.pro/education/basics-of-technical-analysis/trading-volume-and-its-importance) | [Documentation (full technical reference)](https://moonbot.pro/documentation)  
+> **Official Moonbot documentation:** [“Markets Table” Overview](https://moonbot.pro/documentation/show-markets-button-and-marketstable-window/markets-table-overview?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_concepts) | [Trading Volume and Its Importance](https://moonbot.pro/education/basics-of-technical-analysis/trading-volume-and-its-importance?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_concepts) | [Documentation (full technical reference)](https://moonbot.pro/documentation?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_concepts)  
 > **Related sections:** [02. Finding trading situations: detects and signals](02-detect-pipeline-and-signals.md) | [05. CustomEMA formulas](05-ema-geometry-and-formulas.md) | [06. Orders, take-profits and stops](06-orders-exits-and-stops-cascade.md) | [Reference: filter execution order](../reference/filter-execution-order.md) | [Archetype 02. Tiered MoonShot pack](../examples/strategies/02-moonshot-tiered-pack.md)
 
 ---

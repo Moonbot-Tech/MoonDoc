@@ -1,12 +1,12 @@
 # Moonbot public trading statistics archive
 
-Aggregated anonymized trading telemetry from [`stat.moonbot.pro`](https://stat.moonbot.pro/) since March 2019 (statistics sent voluntarily by participants of the public rating).
+Aggregated anonymized trading telemetry from [`stat.moonbot.pro`](https://moonbot.pro/statistic?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_stats) since March 2019 (statistics sent voluntarily by participants of the public rating).
 
 - **Total tracked volume (March 2019 – November 2026):** `$166 146 223 557` (`$166.15 billion`)
 - **Total filled orders:** `206 890 251` (`206.89 million`)
 - **Last completed month:** [`stats/2026-11.md`](2026-11.md)
 
-The chart, monthly snapshot and totals cover completed months. Each update refreshes the previous month's snapshot from [`stat.moonbot.pro`](https://stat.moonbot.pro/), including every calendar day.
+The chart, monthly snapshot and totals cover completed months. Each update refreshes the previous month's snapshot from [`stat.moonbot.pro`](https://moonbot.pro/statistic?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_stats), including every calendar day.
 
 ![Daily result of the last completed month](../assets/stats-current-month.svg)
 

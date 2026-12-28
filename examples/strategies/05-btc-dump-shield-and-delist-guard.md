@@ -1,6 +1,6 @@
 # Template 05: Protecting long trades: a two-tier BTC crash shield and a delisting news filter
 
-> **Official Moonbot documentation:** [“Triggers Master/Slave” Tab](https://moonbot.pro/documentation/general-parameters-for-all-strategies/triggers-masterslave-tab) | [Moon News](https://moonbot.pro/documentation/menu-button/moon-news) | [Manage Triggers Window](https://moonbot.pro/documentation/menu-button/manage-triggers)  
+> **Official Moonbot documentation:** [“Triggers Master/Slave” Tab](https://moonbot.pro/documentation/general-parameters-for-all-strategies/triggers-masterslave-tab?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples) | [Moon News](https://moonbot.pro/documentation/menu-button/moon-news?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples) | [Manage Triggers Window](https://moonbot.pro/documentation/menu-button/manage-triggers?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples)  
 > **Related chapters:** [04. Strategy links: Master → Slave triggers](../../concepts/04-triggers-and-master-slave.md) | [02. Finding trading situations: detects and external signals](../../concepts/02-detect-pipeline-and-signals.md)
 
 ---

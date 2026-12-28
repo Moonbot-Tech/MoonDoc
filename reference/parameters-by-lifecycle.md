@@ -1,7 +1,7 @@
 # Moonbot strategy parameter reference by trade lifecycle stage
 
 > **Reference coverage:** `FVersion=12`, 487 strategy parameters including `MStrikeDepthMax` from the 7.77 A1 test build. `EMASwitch` requires 7.73 N1 or later.
-> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation) | [Education at MoonAcademy](https://moonbot.pro/education)  
+> **Official Moonbot documentation:** [Documentation](https://moonbot.pro/documentation?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference) | [Education at MoonAcademy](https://moonbot.pro/education?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference)  
 > **Quick search:** [Choosing an algorithm for a trading task (`strategy-selection-guide.md`)](strategy-selection-guide.md) | [Compact index of all 487 parameters (`params/index.tsv`)](params/index.tsv)
 
 ---

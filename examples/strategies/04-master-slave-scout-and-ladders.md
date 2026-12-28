@@ -1,6 +1,6 @@
 # Template 04: Master and slave strategy links: spike scouting, a static add-on and a take-profit cascade
 
-> **Official Moonbot documentation:** [“Triggers Master/Slave” Tab](https://moonbot.pro/documentation/general-parameters-for-all-strategies/triggers-masterslave-tab) | [Manage Triggers Window](https://moonbot.pro/documentation/menu-button/manage-triggers) | [MoonShot Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/moonshot-strategy-and-its-parameters)  
+> **Official Moonbot documentation:** [“Triggers Master/Slave” Tab](https://moonbot.pro/documentation/general-parameters-for-all-strategies/triggers-masterslave-tab?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples) | [Manage Triggers Window](https://moonbot.pro/documentation/menu-button/manage-triggers?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples) | [MoonShot Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/moonshot-strategy-and-its-parameters?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples)  
 > **Related chapters:** [04. Strategy links: Master → Slave triggers](../../concepts/04-triggers-and-master-slave.md) | [06. Orders, take-profit, and stops](../../concepts/06-orders-exits-and-stops-cascade.md)
 
 ---

@@ -243,7 +243,7 @@ def main() -> None:
     month_md_lines = [
         f"# Moonbot public trading statistics — {ru_nom} {year}",
         "",
-        "Source: [`stat.moonbot.pro`](https://stat.moonbot.pro/) (voluntary anonymized telemetry from rating participants with statistics sending enabled).",
+        "Source: [`stat.moonbot.pro`](https://moonbot.pro/statistic?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_stats) (voluntary anonymized telemetry from rating participants with statistics sending enabled).",
         "",
         "## Monthly summary",
         "",
@@ -271,13 +271,13 @@ def main() -> None:
     stats_readme = [
         "# Moonbot public trading statistics archive",
         "",
-        "Aggregated anonymized trading telemetry from [`stat.moonbot.pro`](https://stat.moonbot.pro/) since March 2019 (statistics sent voluntarily by participants of the public rating).",
+        "Aggregated anonymized trading telemetry from [`stat.moonbot.pro`](https://moonbot.pro/statistic?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_stats) since March 2019 (statistics sent voluntarily by participants of the public rating).",
         "",
         f"- **Total tracked volume (March 2019 – {ru_nom} {year}):** `${fmt_spaced(total_vol)}` (`${total_vol / 1e9:.2f} billion`)",
         f"- **Total filled orders:** `{fmt_spaced(total_orders)}` (`{total_orders / 1e6:.2f} million`)",
         f"- **Last completed month:** [`stats/{month_slug}.md`]({month_slug}.md)",
         "",
-        "The chart, monthly snapshot and totals cover completed months. Each update refreshes the previous month's snapshot from [`stat.moonbot.pro`](https://stat.moonbot.pro/), including every calendar day.",
+        "The chart, monthly snapshot and totals cover completed months. Each update refreshes the previous month's snapshot from [`stat.moonbot.pro`](https://moonbot.pro/statistic?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_stats), including every calendar day.",
         "",
         "![Daily result of the last completed month](../assets/stats-current-month.svg)",
         "",
@@ -312,7 +312,7 @@ def main() -> None:
   <img src="assets/stats-current-month.svg" width="720" alt="Daily result of Moonbot users for {ru_nom} {year}, USD">
 </p>
 
-<sub>Daily net result of public statistics participants, $, {ru_gen} {first_day}–{last_day}, {year}. Source: <a href="https://stat.moonbot.pro/">stat.moonbot.pro</a> (voluntary anonymized telemetry from terminals with statistics sending enabled). Full daily table: <a href="stats/{month_slug}.md"><code>stats/{month_slug}.md</code></a>.</sub>
+<sub>Daily net result of public statistics participants, $, {ru_gen} {first_day}–{last_day}, {year}. Source: <a href="https://moonbot.pro/statistic?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_stats">stat.moonbot.pro</a> (voluntary anonymized telemetry from terminals with statistics sending enabled). Full daily table: <a href="stats/{month_slug}.md"><code>stats/{month_slug}.md</code></a>.</sub>
 
 <details>
 <summary><b>Volume and trades over the last 6 completed months (total since March 2019: ${total_vol / 1e9:.1f} billion+ · {total_orders / 1e6:.1f} million+ orders)</b></summary>
@@ -321,7 +321,7 @@ def main() -> None:
 | :--- | ---: | ---: |
 {six_rows_ru}
 
-<sub>Full archive since March 2019: <a href="stats/README.md"><code>stats/README.md</code></a> and <a href="https://stat.moonbot.pro/">stat.moonbot.pro</a>.</sub>
+<sub>Full archive since March 2019: <a href="stats/README.md"><code>stats/README.md</code></a> and <a href="https://moonbot.pro/statistic?utm_source=github&amp;utm_medium=social&amp;utm_campaign=organic&amp;utm_content=moondoc_stats">stat.moonbot.pro</a>.</sub>
 </details>"""
 
     readme_path = ROOT / "README.md"

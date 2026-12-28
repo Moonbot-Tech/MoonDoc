@@ -8,7 +8,7 @@ The examples use MoonTerminal v0.70.4 unless a different build is specified. Che
 
 In MoonTerminal v0.72.0 open **Settings → Connections → AI access**. With a Station configured, choose **Through the Station** for the steps below. For read-only access while the terminal runs, see [Read cores on this computer](#read-cores-on-this-computer). In v0.71.3 open **Settings → Station → AI access**. The public MCP at `https://moonterminal.pro/mcp` searches the MoonTerminal documentation. Each owner’s Station has its own connection details.
 
-**Codex or Claude.** Choose **Enable and set up MCP** if there is no address yet, then **Copy connection address**. Give Codex or Claude this address. The Station sets up HTTPS and checks that the address is reachable. [Illustrated Station setup](https://moonterminal.pro/faq/station-ai-connect/)
+**Codex or Claude.** Choose **Enable and set up MCP** if there is no address yet, then **Copy connection address**. Give Codex or Claude this address. The Station sets up HTTPS and checks that the address is reachable. [Illustrated Station setup](https://moonterminal.pro/faq/station-ai-connect/?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference)
 
 - **Codex:** Register the copied address with `codex mcp add moonstation --url "<station address>"`. If sign-in does not start automatically, run `codex mcp login moonstation`. The authorization page in the browser shows a code.
 - **Claude:** In **Settings → Customize → Connectors → Add → Add custom connector**, paste the address and start the connection. The authorization page shows the code.
@@ -17,7 +17,7 @@ In MoonTerminal v0.72.0 open **Settings → Connections → AI access**. With a 
 
 1. In OpenAI Platform, open **Settings → Tunnels**, create a tunnel and copy its ID (`tunnel_…`). Create a restricted API key in the same project with permission to use Tunnels.
 2. On the **AI access** page, enter the tunnel ID and key under **ChatGPT**, then click **Connect ChatGPT**. The key belongs in this form. Wait until the Station reports that the tunnel is connected.
-3. In ChatGPT, open **Plugins → Browse catalog → Add → Add custom MCP server**. Choose **Tunnel**, enter the same tunnel ID, select **No authentication**, create the plugin and connect it. Select the plugin in a chat and ask it to list your cores. The first tool call returns a Station approval code in the chat. [ChatGPT setup walkthrough](https://moonterminal.pro/faq/station-chatgpt-connect/)
+3. In ChatGPT, open **Plugins → Browse catalog → Add → Add custom MCP server**. Choose **Tunnel**, enter the same tunnel ID, select **No authentication**, create the plugin and connect it. Select the plugin in a chat and ask it to list your cores. The first tool call returns a Station approval code in the chat. [ChatGPT setup walkthrough](https://moonterminal.pro/faq/station-chatgpt-connect/?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference)
 
 **Approve and verify.** In MoonTerminal, enter the code under **Approve a connection**. Use the code from the browser for Codex or Claude, or from the chat for ChatGPT. Select the cores the assistant may read. **Strategies**, **Trading** and **Settings** add permissions individually for each core. Click **Approve selected access**, then ask the assistant: *“Call `station_overview` and show me the cores I shared and your permissions on each one.”*
 

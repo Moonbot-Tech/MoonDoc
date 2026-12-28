@@ -1,6 +1,6 @@
 # Template 02: Tiered MoonShot strategy pack with volatility adaptation
 
-> **Official Moonbot documentation:** [MoonShot Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/moonshot-strategy-and-its-parameters)  
+> **Official Moonbot documentation:** [MoonShot Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/moonshot-strategy-and-its-parameters?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples)  
 > **Related chapters:** [03. Spike hunting](../../concepts/03-spike-hunting-mechanics.md) | [01. Coin selection for scalping](../../concepts/01-market-selection-and-filters.md)
 
 > **What works without the module.** `MoonShot` can place real orders even on a free account. Check the active order limit on your trading core. The `CustomEMA` line (statistics collector) and the session thresholds (`SessionStratMin` / `SessionStratMax`, `SessionPenaltyTime`) work only with the Autotrading module or in the terminal's global Emulation mode: without them the template trades, but the collector stays silent and the session limits are not applied.
