@@ -4,9 +4,9 @@ MoonBacktest runs a set of Moonbot strategies against recorded markets, with one
 
 **[Run the Rust example](../examples/integrations/moonbacktest-rust/)** to compare two MoonStrike thresholds on the same four trades or load your own strategy file and recording. For your own data, first [choose the input](#choose-the-input) and check which market series the strategy needs.
 
-For a calculation on a connected core, see [MoonProto's remote backtest API](https://github.com/Moonbot-Tech/MoonProto/blob/main/docs/engine_api.md#backtests-on-the-core). To use the library from Classic 7.77 A2 without writing code, see [Calculate and Play](../concepts/08-testing-debugging-and-analytics.md#classic-backtest).
+For a connected core, see [MoonProto’s remote backtest API](https://github.com/Moonbot-Tech/MoonProto/blob/main/docs/engine_api.md#backtests-on-the-core). To run without writing code, use [Calculate in Classic](../concepts/08-testing-debugging-and-analytics.md#classic-backtest), [MoonTerminal Backtest](../concepts/08-testing-debugging-and-analytics.md#moonterminal-backtest) or the [Station tools](station-mcp-guide.md#backtest). This page describes the library interface for your own program.
 
-This page covers build `20261224193507` for both platforms. It includes [MiniSpread](#minispread), [file paths for large histories](#large-histories-on-disk), [MoonShot replay](#replay-a-moonshot-entry) and [optional deal fields](#optional-deal-fields). Check the installed build before using these features. The ABI version remains 1.
+This page covers build `20261227222403` for both platforms. It includes [MiniSpread](#minispread), [isolated margin and liquidation](#isolated-margin-and-liquidation), [file paths for large histories](#large-histories-on-disk), [MoonShot replay](#replay-a-moonshot-entry) and [optional deal fields](#optional-deal-fields). Check the installed build before using these features. The ABI version remains 1.
 
 ## Choose the input
 
@@ -163,7 +163,7 @@ Add the following run flags. For a typical text run use **8** with seed zero. Th
 
 ### MiniSpread
 
-Use `SignalType=MiniSpread` in a [text strategy](#strategy-payload). A binary profile needs a schema that includes MiniSpread. The detector processes trades as the strategy receives them and groups them by exchange time in 10 ms intervals. Feed the original timestamps and within-millisecond trade order. A candle high and low cannot tell you whether the price returned.
+Live MiniSpread first appeared in test build 7.77 A3. [What the trader is waiting for](../concepts/02-detect-pipeline-and-signals.md#minispread-one-move-and-a-return). Use `SignalType=MiniSpread` in a [text strategy](#strategy-payload). A binary profile needs a schema that includes MiniSpread. An earlier Moonbot build does not run this type. The detector processes trades as the strategy receives them and groups them by exchange time in 10 ms intervals. Feed the original timestamps and within-millisecond trade order. A candle high and low cannot tell you whether the price returned.
 
 | Setting | What it controls |
 | --- | --- |
@@ -195,9 +195,9 @@ buyPrice=0
 ##End_Strategy
 ```
 
-Send trades at offsets 0, 50, 70, 80 and 90 ms with prices 100, 105, 98, 100 and 100. Use quantities +1, +1, −1, +1 and +1. At 70 ms the range is 98–105. The signal price is 99.40 for the long or 103.60 with `Short=YES`. With `AutoBuy=NO` expect a signal event and no deal. With trading enabled, `FastStopLoss` can start checking as soon as the exit order is placed. The earliest trigger is 32 ms later, subject to stop conditions and `StopLossDelay`. Execution can take longer.
+Send trades at offsets 0, 50, 70, 80 and 90 ms with prices 100, 105, 98, 100 and 100. Use quantities +1, +1, −1, +1 and +1. At 70 ms the range is 98–105. The signal price is 99.40 for the long or 103.60 with `Short=YES`. With `AutoBuy=NO` expect a signal event and no deal. When trading is enabled, `FastStopLoss` can start checking as soon as the target is placed. Two successive checks can use the same last trade. Do not treat the time between simulated checks as a guaranteed live exit delay.
 
-**Combined take profits.** When MiniSpread manages the combined exit, it occupies one slot in the shared MiniSpread count for `MaxActiveOrders` and one slot on that market for the managing strategy's `MaxOrdersPerMarket`. The position still uses its original funds. Combining the exits adds no new purchase to `MaxBalance`. After the exit fills, the slot becomes available again. A new entry still needs a fresh signal.
+**Live order accounting.** For the shared MiniSpread limit and the difference between an original and a merged exit, see [the live rules](../concepts/02-detect-pipeline-and-signals.md#minispread-one-move-and-a-return).
 
 ### Markets and tapes
 
@@ -210,7 +210,7 @@ Send trades at offsets 0, 50, 70, 80 and 90 ms with prices 100, 105, 98, 100 and
 | 4 | Inverse contract |
 | 8 | Venue supports in-place amendments |
 | 16 | BTC reference |
-| 32 | Isolated margin |
+| 32 | [Isolated margin and liquidation](#isolated-margin-and-liquidation) on futures. Clear for cross |
 
 **Segment record.** Send tape ID u64, market number u16, source index u16, role u8, recording offset in minutes east of UTC i32, begin i64 and end i64. The tape ID is a caller-assigned label returned in events. The source index selects the supplied bytes. Keep the offset zero for raw rows. A `.bin` has no time zone marker. Use the offset of the timestamps in the file, usually the recording machine's local offset for a saved chart. Files converted from exchange archives use UTC. A cut from an existing chart keeps its clock. The strategy schedule has its own offset.
 
@@ -284,13 +284,35 @@ A count of zero selects the model defaults. To match a specific profile, supply 
 | Group | Names |
 | --- | --- |
 | Entry and account | `UseManualBalance`, `UseCoinsBlackList`, `CoinsBlackList`, `USDPrice`, `MaxOrders`, `MaxMoonShotOrders`, `MaxSessionCap`, `GridsPaused`, `AllMarkets`, `DontBuyNewCoins` |
-| Market | `MoonStrikePriceSmooth`, `DeltasByTrades`, `TickerMS`, `LogLevel` |
+| Market | `MoonStrikePriceSmooth`, `DeltasByTrades`, `TickerMS`, `LogLevel`, [`MaintenanceMargin.N`](#isolated-margin-and-liquidation) |
 | Loss stops | `AutoStopIfLoss`, `AutoStopLoss`, `StopTrades`, `AutoStopIfLossHours`, `AutoStopHoursVal`, `StopHours`, `StopHoursTrades`, `SellIfLoss` |
 | Exit | `AutoSellPartial`, `CancelBuyOnSellFill`, `JoinSellKind`, `SellPercent`, `ScalpPercent`, `UseLevForTake`, `SellAutoMove`, `xAsk`, `IgnoreStratSellPrice`, `UseStopMarket`, `TrailingFloat`, `VolDropLevel` |
 
 `CoinsBlackList` is comma-separated. `USDPrice` converts account units to USD. Omitted order limits impose no corresponding cap. `TickerMS` defaults to 2000 milliseconds. `JoinSellKind` accepts None, FixPrice and FixProfit. See the [settings reference](settings/README.md) for trading effects.
 
 To match a live profile, copy its effective `DeltasByTrades` and `SellAutoMove` settings. The first can change a delta used to price an entry. The second can move the exit using the order book. A trade-only tape still requires a book estimate. Also check market type, price and quantity steps, fees and the other strategies competing for the same balance.
+
+### Isolated margin and liquidation
+
+**Cross is the default for futures.** Leave bit 32 of the market flags clear. Leverage reserves collateral, but there is no forced liquidation or cross-account equity model. Set bit 32 on a futures market to simulate isolated liquidation. For a linear futures venue with in-place amendments, use market flags `10` for cross or `42` for isolated. Pass the actual leverage in the last f64 of that market record. The separate **run** flag 32 controls candle history.
+
+For accurate timing, supply the exchange's **mark price** for the entire position lifetime. Pass a [price series](#which-extra-data-to-send) as source kind 3 with segment role 3. A separate series overrides the mark track in a recorded file. Until the first mark, the model uses trades. After that it holds the last mark between updates. A brief move between samples can be missed. A trade can also cross the threshold while the mark stays safe. A mark track reconstructed from trades carries the same limitation. Role 7 describes other traders' liquidations.
+
+**Maintenance margin.** Pass one [global option](#global-options) per isolated market. Use its zero-based market number, even when source numbers differ. For example, the Rust input for market 0 can include
+
+```rust
+options: &[("MaintenanceMargin.0", "50000:0.004:0;250000:0.005:50")],
+```
+
+Each row is `upper_notional:rate:deduction`. Separate rows with a semicolon. Give strictly increasing positive inclusive caps, a **fraction** for the rate (0.005 means 0.5%) and a nonnegative deduction in the same quote currency as the cap. The first deduction is zero. The last rate and deduction continue above the last cap. The example charges 0.4% through 50,000 USDT. At 60,000 USDT the requirement is `60000 × 0.005 − 50 = 250 USDT`. These are illustrative tiers. Use the contract's schedule for the tested period. One table applies to the whole run. For inverse contracts use face value in quote currency and convert the maintenance requirement into collateral at the mark price.
+
+Omit the option to estimate the rate as `min(0.005, 0.5 / leverage)` with zero deduction. The summary notes estimated rates and use of trades in place of marks. A malformed table, an invalid market number or a table for a cross or spot market returns 422. Older libraries reject the new option. They may accept flag 32 without simulating liquidation.
+
+**What closes.** Positions are pooled per market and side across strategies. Fills change the remaining collateral and the liquidation level, even before the simulated bot receives a notification. When remaining equity reaches maintenance margin, the model cancels resting orders for that side and closes its remaining quantity. The chart shows the triggering price. The deal settles at the bankruptcy price, which consumes the remaining initial margin. No trade at that settlement price is required. Earlier partial sales and paid fees are retained. A deal's exit price averages all of its exits.
+
+For example, a long of three units at 100 with 50× leverage reserves 6. With a flat rate of 0.5%, liquidation starts at `98 / 0.995 ≈ 98.49`. A mark of 98.40 closes it with a loss of 6 before fees. If only the last trade falls to 98.40 while the mark remains at 99.70, the position survives.
+
+This is a full-liquidation estimate. Extra collateral, funding debits, liquidation fees, venue-specific risk reductions and partial forced closes are outside the model. A present-day risk table cannot establish the exact rules that applied to a historical position.
 
 ### Plan the warmup
 
@@ -415,6 +437,7 @@ The library appends the selected fields to the 124-byte base row **of each deal*
 | 8–11 | Trailing stop, BV/SV, VStop, exchange stop |
 | 12–16 | SellShot, SellSpread, SellLevel, PriceDown, Pump |
 | 17–19 | Filter-driven limit exit, trader command, original take profit |
+| 20 | Forced isolated liquidation. Exit order ID is zero |
 
 ### Chart events
 
@@ -433,20 +456,21 @@ The library appends the selected fields to the 124-byte base row **of each deal*
 | 5–10 | Place sent, placed, move sent, moved, cancel sent, cancelled |
 | 11–13 | Fill, command reply, private notification |
 | 14–18 | Stop, merge or split, repeat, penalty, finished |
+| 19 | Isolated liquidation. Price is the triggering mark or trade, quantity is the remaining size closed, side is the closing direction and order ID is zero. Cancellations caused by liquidation carry reason 20 |
 
-Follow cause ID to the previous event ID. Zero indicates no link. A key can have a timestamp and a cause without a price. Its reason is 0 for a signal, 1 for a purchase or MoonShot refresh, 2 for profit and 3 for loss. Repeated refreshes may keep the original marker. Order side is meaningful only with an order.
+Follow cause ID to the previous event ID. Zero indicates no link. A key can have a timestamp and a cause without a price. Its reason is 0 for a signal, 1 for a purchase or MoonShot refresh, 2 for profit and 3 for loss. Repeated refreshes may keep the original marker. For a liquidation, follow the deal ID even though the order ID is zero.
 
 For an order line, draw changes at **placed, moved and cancelled**. A fill between move sent and moved can still execute at the old price. A fill and the bot's notification can also differ in time. A strategy that needs a purchase key can react only once the key is set. This distinction matters even when two executions have the same average price.
 
 ## What the result can tell you
 
-Check the notes for missing inputs, skipped parameters and modeled quotes. A trade-only recording cannot reveal queue position or exact resting volume. The model can estimate book levels from earlier traded volume. It does not simulate venue refusals, bans or API quotas. Leverage affects margin reservation. Forced liquidation, changing cross-margin equity and a venue-provided liquidation threshold are outside the model. Spot inventory for selling existing coins short is unavailable in v1.
+Check the notes for missing inputs, skipped parameters and modeled quotes. A trade-only recording cannot reveal queue position or exact resting volume. The model can estimate book levels from earlier traded volume. It does not simulate venue refusals, bans or API quotas. See [isolated margin](#isolated-margin-and-liquidation) for leverage, forced exits and approximations. Spot inventory for selling existing coins short is unavailable in v1.
 
 **Liquidity at execution.** When an order crosses the market, the model estimates how much can trade at each price. It can use up to 128 subsequent trades within half a second to estimate depth, stopping at a reversal. This lookahead affects the fill estimate and the balance that follows. It does not deliver future signals to strategies. Ending the recording during that half-second can change the estimate. When these trades are insufficient, the model can estimate slippage from recent price changes and volume on each side.
 
 For example, a sale of 21 units can use 3 at 100, 6 at 99.80 and 12 at 99.60 for an average of about 99.71. A sell limit of 99.70 allows only the first 9 units in that example. The other 12 remain on the book. For a take profit placed during a rebound, the model can also use the volume and price movement since the last entry fill. Repeating an old bid or ask with a new timestamp makes a stale quote appear fresh and can distort this estimate.
 
-**Futures exits.** A mark price, leverage and the margin mode do not supply the exchange's liquidation price. Without that price, `StopAboveLiq` neither tightens the stop nor caps a short's PriceDown move at 0.2% above entry. `PriceDownAllowedDrop` and the separate `DontSellBelowLiq` safeguard on leveraged isolated positions still apply.
+**Futures exits.** On isolated futures, `StopAboveLiq` uses the estimated liquidation price after the bot receives the fill. Cross margin supplies no liquidation level. `PriceDownAllowedDrop` and the separate `DontSellBelowLiq` safeguard on leveraged isolated positions still apply.
 
 **Market orders during a sharp move.** The trade tape and mark price cannot tell you which price limits the exchange enforced for an instrument when the order arrived. MoonBacktest assumes the entire remaining quantity fills once a price is available. In live trading, the exchange may have filled only part of the order or cancelled it entirely. Closing the rest with a limit order can change both the exit time and the average price.
 

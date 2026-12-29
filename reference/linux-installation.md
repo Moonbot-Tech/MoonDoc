@@ -13,7 +13,7 @@ Use the full distribution for a new installation: `botupdate.zip` is an update p
 | Method | What it installs | Best fit |
 | :--- | :--- | :--- |
 | [Moonbot for Windows wizard](#install-from-moonbot-for-windows) | Full Linux release | Transfer the settings of a working bot or connected kernel |
-| [MoonTerminal wizard](#use-moonterminal) | Full Linux release; optional demo settings on a new core | Set up a new kernel from the terminal |
+| [MoonTerminal wizard](#use-moonterminal) | v0.75.1 installs the stable package. Later source builds also offer the latest test package. | Set up a new kernel from the terminal |
 | [Manual SSH installation](#install-manually-over-ssh) | Full Linux release | Set up a fresh kernel with CLI commands |
 
 The older [Moonbot for Linux package based on Wine](https://moonbot.pro/moonbot-pro/download/linux?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_reference) runs the Windows desktop application. It is a separate installation route, not this native kernel.
@@ -33,7 +33,7 @@ Use Moonbot **7.73 or newer**:
 1. Open **Menu → VPS setup** and choose **Install a new core**.
 2. Select **Current bot** or **Connected core**, then **Get settings**. Alternatively, use **Select ZIP...** for a previously exported settings archive.
 3. Enter the VPS address, SSH user and authentication details. Select your SSH private key or use **Create...** to generate one, then **Check SSH**. The wizard can use the server password to install the selected public key and verify key-based access.
-4. Choose the instance folder and MoonProto UDP port, then **Install and check**. The wizard downloads the full release distribution, transfers the selected settings, installs the systemd service and enables startup after a VPS reboot.
+4. Choose the instance folder and MoonProto UDP port. In test builds of Moonbot for Windows from 7.77 A5, choose **Stable version (recommended)** or **Latest test version**. The latter downloads the latest Linux test package, which may differ from the Windows build. Click **Install and check**. The wizard transfers your selected settings and installs a systemd service that starts after reboot.
 5. Wait for the successful MoonProto connection check, then **Copy connection**. This package contains the server address, port and secret key; keep it private.
 6. [Connect your client](#connect-and-check-the-result) and check exchange login and trading mode before handing trading over to the VPS.
 
@@ -45,10 +45,16 @@ In **MoonTerminal v0.72.0 or later**, open **Settings → Cores → Connect a co
 
 - **Connect a running core → Paste the key** connects to an existing core. If you still need the key from Moonbot Classic, see [Connect by key](#connect-by-key).
 - **Connect a running core → Linux server** uses SSH to find an existing service and read its connection key. If you already saved the connection but disabled it, enable the core and its group under Connections.
-- **New core on a Linux server** and **Move a core to a Linux server** use the full [MoonBot.zip](https://api.moonbot.pro/files/linux/MoonBot.zip) release. The package includes the `mb` command, installed on the server PATH as `mb` and `moonbot`. A failed download stops installation.
-- **Core on this computer** installs a local service. See [On this computer or on a server?](#on-this-computer-or-on-a-server).
+- **New core on a Linux server** and **Move a core to a Linux server** install a core package. [Which package](#which-package-the-wizard-installs). The package includes the `mb` command, installed on the server PATH as `mb` and `moonbot`. A failed download stops installation.
+- **Core on this computer** installs a local service. See [On this computer or on a server?](#on-this-computer-or-on-a-server). The same package choice applies there.
 
 The old v0.65.12 wizard installs a test build. Update MoonTerminal or use the manual release installation below if you still run that version.
+
+### Which package the wizard installs
+
+**MoonTerminal v0.75.1** installs the published release for a new core, a move to Linux or a service on this computer. This also applies when moving a test core. Check whether the release supports your exchange before moving. For example, a stable kernel without Aster cannot trade an Aster profile. Connecting an existing core by key downloads nothing.
+
+**Later source builds** add **Test version (latest)** alongside **Stable version (recommended)**. Select the test option for this installation if you need it. The default is stable. A failed test download does not silently install stable. For later updates, use **Core status → Updates**.
 
 ### Connect by key
 
@@ -78,6 +84,8 @@ After **Move to a Linux server…**, approve the request to disable automatic st
 ### A new core, and a core moved to Linux
 
 On **New core** without **Demo mode**, the installer does not enable MoonProto before the exchange is chosen. It installs the core, waits until initialization has finished, and lists exchanges. After you pick an exchange it enables MoonProto for that exchange and stores the connection package that exchange returns. Choosing another exchange later replaces the stored package. MoonBot keeps MoonProto settings per exchange, so an exchange that was configured before keeps its own key; the wizard does not copy the previous exchange's key across. While the core is still initializing it refuses the exchange switch, the API keys and MoonProto setup (`Core is busy`). An accepted switch is not a finished one: the wizard waits until the core reports that exchange and is no longer initializing, then sends the API keys and waits for login.
+
+In v0.75.1, the wizard checks running cores on the server. If a public key you enter is already in use, review the named cores before selecting **Connect with the same key**. Two cores can trade the same account independently. Stopping one does not stop the other. The check cannot compare a key hidden in an archive or a key an older core does not report.
 
 If this terminal cannot save the core's row, login on the server can still finish, but there is no row to connect to. The stuck screen shows that error. **Check again** retries the login and, once initialization has finished, reads the exchange list and that exchange's connection package again. **Fix the keys** is available once the core has listed its exchanges, including before the row exists. Wait until exchange login and the terminal connection both complete.
 

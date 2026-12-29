@@ -15,6 +15,7 @@ A new strategy almost never works the first time: the sign of an offset is mixed
 | How will the strategy handle a spike of the needed shape? | **The Pencil** (the Pen tool) | The geometry of the entry and exits: where the order will stand, where the take-profit, stop, trailing, trigger will fire | Behavior on a real trade feed with a real order book |
 | How does the strategy live on the live market? | **Emulation mode** | Filters, detects, strategy links, sessions and formulas on the real trade stream | The queue in the order book, partial fills, slippage, network delays |
 | What would my strategies have done during this spike? | [BackTest](#classic-backtest) on `.bin` recordings | **Play** replays the market at ×1. **Calculate** returns a chart and report on a simulated account. | Your place in the real order queue |
+| What would this strategy have done on the minutes around my own trades? | [MoonTerminal Backtest](#moonterminal-backtest) | **Count** runs the current settings and **V1** on the ticked tapes. No order is sent. | The exchange queue, a historical order book, liquidation, and anything outside those tapes |
 | Where does the strategy earn and where does it give back? | **Reports**, Log Analyzer, the MoonTerminal tuner | The result by coin, time, filter values at entry; execution quality | The trades the strategy skipped |
 | Is the strategy to blame at all? | The **Problems** window | What hinders the terminal: memory, network, exchange, keys, agreements | Errors in the strategy logic itself |
 
@@ -111,7 +112,7 @@ The rule: on spot give the scout **`AutoSell = NO`** and `ActiveTrigger = NO` �
 
 ## 5. BackTest: running a strategy over recorded trades
 
-Open **Menu → BackTest**. In **64-bit Moonbot Classic 7.77 A2** (test build), the same recording can answer two different questions.
+Open **Menu → BackTest**. Starting with the **7.77 A2 test build of 64-bit Moonbot Classic**, you can use the same recording in two ways.
 
 | What you want to do | Choose | What happens |
 | --- | --- | --- |
@@ -123,15 +124,19 @@ Open **Menu → BackTest**. In **64-bit Moonbot Classic 7.77 A2** (test build), 
 ### Calculate from a recording
 
 1. Connect Classic to the exchange and tick the strategies in **Strategies**. Apply any parameter changes. While the strategy window is open, the checkboxes there determine which strategies run.
-2. Select `.bin` files for coins listed on that exchange. **File time: auto** treats recognized exchange archives from the converter as UTC and chart cuts as local time. For a chart cut on another computer, choose the time zone used to save it.
+2. Select `.bin` files for coins listed on that exchange. **File time: auto** treats recognized exchange archives from the converter as UTC and chart cuts as local time. For a chart cut on another computer, choose the time zone used to save it. From A3, **BTC data only** keeps a Ctrl-selected BTC recording as background for indicators and does not trade BTC. The coin you want to trade has to be selected in the same set. With that option checked, the calculation requires both recordings.
 3. Choose **Calculate**. The strategies share one simulated account and a set of trigger keys. On Binance USD-M in Multi-Assets Mode, the opening balance uses the total wallet in USD. With 10 in the wallet and 8 available, the test starts at 10. No order goes to the exchange.
-4. Open **BT report** on the result chart. In A2 the report can include earlier runs. **Manage data → Clear BT** deletes **all** backtest deals after confirmation.
+4. Open **BT report** on the result chart. In A2 it can show earlier runs. From A3 it opens filtered to this run. Clear the filter to compare runs. **Manage data → Clear BT** deletes **all** backtest deals after confirmation.
+
+From A3, a compatible library also supplies coin and BTC deltas, volumes and `LagTP`. Classic can retry without these [optional fields](../reference/moonbacktest.md#optional-deal-fields) if the library is too old. When the status asks for a library update, zeros in these columns are missing data.
+
+**Check the input before interpreting a zero.** A formula that reads BTC needs a BTC recording for the same period. A minute EMA can need about 90 minutes of earlier trades for warmup. A strategy that reads liquidations also needs that market’s liquidation history. Check the calculation notes for missing data.
 
 **Before resuming trading**, check **Ignore Emulator Trades** in the loss autostop settings. With it off, newly added backtest rows can count among the last trades even if the recording is old. Enable it to exclude both backtest and ordinary emulator trades. To keep counting ordinary emulator trades, save any results you need before using **Clear BT**.
 
-Use recordings that cover the same period. In A2 a gap between files can leave an order standing through an interval for which you have no trades.
+Use recordings that cover the same time. In A2 an order can remain open across a gap between files. From A3, Classic rejects gaps between recordings for one coin. Run those files separately. For several coins, Classic uses their common time range. Without an overlap you get `No common recording time`.
 
-**Access.** In the 64-bit Classic 7.77 A2 test build, **Calculate** can use existing recordings without the BackTest module. That build checks PRO and the BackTest module for **Play**, **Download Examples** and the exchange archive tools. Classic 7.75 has the player only.
+**Access.** In the 64-bit Classic 7.77 test builds, **Calculate** can use existing recordings without the BackTest module. **Play**, **Download Examples** and the exchange archive tools require PRO and the BackTest module. Classic 7.75 has the player only.
 
 ### Where the recordings come from
 
@@ -151,6 +156,23 @@ The player still uses live inputs such as funding and other markets’ prices. T
 
 Repeating **Play** can change the result. A timer may check the market just before a spike on one run and just after it on another.
 
+<a id="moonterminal-backtest"></a>
+
+### Test a strategy on recorded trades
+
+In [MoonTerminal v0.75.1](https://github.com/Moonbot-Tech/MoonTerminal/releases/tag/v0.75.1), open **Analytics → Strategy Tuning → Backtest**. Choose which trades to replay.
+
+- **Around your own trades.** While running, MoonTerminal records market trades for about ten minutes on either side of your trades. These tapes omit other parts of the day. They can show additional entries inside the recorded minutes, but cannot tell you how often the strategy would have entered outside them.
+- **Over a period.** Choose **Download…** and select an exchange, coins and UTC dates. Check the estimated size. Under **Keep**, choose **everything** for continuous coverage, or **only pieces by conditions** for a smaller sample. The latter option is available from v0.75.1.
+
+**Count** runs one strategy on the checked tapes with its current settings and with **V1**. It sends no orders and leaves the strategy on the core unchanged. If the library is missing, click **Install**. You can stop a calculation and keep completed results.
+
+A tape contains trades, not the historical order queue. The calculator estimates bid and ask from trades. Check the notes for missing BTC data, a short warmup or a signal source the tape does not contain. The [Station tools](../reference/station-mcp-guide.md#backtest) can run several strategies on one simulated account. A custom program can supply additional series through [MoonBacktest](../reference/moonbacktest.md).
+
+**Choosing pieces changes the question.** If your shot can enter on a 0.8% move but you keep only spikes of at least 1.5%, the sample can omit valid entries. Across a gap the price may have changed a delta, hit a stop or filled a target. Missing time is unknown, not a stretch of quiet trading.
+
+**Unfold the sets…** shows stored collections and how much space deletion would free. **Pick out…** extracts pieces from an existing set. A looser filter cannot recover trades already discarded. Start again from the complete set or download the period again. **Clean** removes tapes no longer needed by a trade or collection.
+
 ---
 
 ## 6. Reports and statistics: what to count as the result
@@ -168,6 +190,12 @@ The **Reports** window holds all the terminal's trades with filters by status (a
 The `LagTP` column is the delay between the buy fill and the placing of the take-profit: a positive number is calculated from the exchange's timestamps, a negative one from the terminal's clock when the exchange did not send a timestamp. It also includes the deliberate `SellDelay` pause. **Manage Data** cleans the database of old trades; the "Delete Only Emulator" checkbox removes the virtual ones without touching the real ones.
 
 **`Profit` and `ProfitAbs`.** In this Reports window, `Profit` is the settled result divided by the stored spent amount, and `ProfitAbs` divides that ratio by leverage. MoonTerminal **v0.65.13** uses `ProfitAbs` for the return on the traded amount. It divides by leverage only on a core whose spent amount is the margin that core posted. Where the spent amount is already the full traded amount, MoonTerminal's `ProfitAbs` matches its `Profit`, and this window's `ProfitAbs` equals that figure divided by leverage. A zero or missing leverage leaves the MoonTerminal cell empty.
+
+**Profit factor** is the sum of winning results divided by the absolute sum of losing results. A group adds those two sums and divides once. Averaging the PF cells of the rows gives a different number. Wins and no losses show 99. A row that only lost shows 0.00. With nothing closed the cell is empty.
+
+In MoonTerminal v0.75.1, look for **PF** after **Win rate** on the Analytics strategy list. The total row leaves PF blank. Adding the row ratios would give a misleading result.
+
+In **Profit Monitor**, v0.75.1 shows **Win rate** and **PF** together when there is room. In later source builds, open **Monitor settings → Table** to enable each column separately. Widen the window if an enabled column is still hidden.
 
 **Opened, Closed and the volume columns in MoonTerminal.** Published **v0.68.3** prints **Opened** and **Closed** with seconds (`YYYY-MM-DD HH:MM:SS`), in the zone that column already uses. A column narrower than that text, including one saved by an older build, shows the minute in the cell and keeps the seconds in the hover. Widen the column, or double-click its divider, and the cell shows the seconds. CSV, Excel and copying the row always include the seconds. A missing time stays blank. **H. Vol**, **HVolFast** and **D. Vol** are shortened in the cell: `12345` reads `12.3 k`, and `188790000` reads `188.8 m`. The hover, sorting, CSV, Excel and copying the row keep the stored number. Use that number when you copy a volume into a filter. **Settings → General → Number shortening** changes only the unit's spelling, **Like MoonBot** (`12.3 k`, the default) or **Compact** (`12.3K`), and applies after you save.
 
@@ -189,7 +217,7 @@ Sessions are a separate cut of the result: a coin's market session adds up every
 
 In MoonTerminal the **"Analytics" → "Strategy Tuning"** window lays the trade database out along four axes: **by filter** (the distribution of profitable and losing trades by the indicator's value at entry and a recalculation of the result when a range is cut off), **by coin**, **by time** (hours and days of the week — the basis for `WorkingTime` / `WorkingWeekTime`) and **entry / exit** — a replay of the recorded feed around each trade with different exit and stop parameters. Two limitations to keep in mind:
 
-1. The tuner works **only on trades that happened**: it will honestly say what a deeper entry or a different take-profit would have given, but it will not show the trades the strategy skipped. A variant with a closer entry is therefore understated — the spikes the real order did not reach did not get into the report. The entry is modeled only for `MoonShot`; for the other types the exit and stops are iterated.
+1. The tuner’s entry/exit card works **only on trades that happened**: it will honestly say what a deeper entry or a different take-profit would have given, but it will not show the trades the strategy skipped. A variant with a closer entry is therefore understated — the spikes the real order did not reach did not get into the report. The entry is modeled only for `MoonShot`; for the other types the exit and stops are iterated. To run the strategy over the recorded minutes around those trades, use [Backtest](#moonterminal-backtest).
 2. The "by filter" cut checks the number saved in the report directly, while the live filter can be composite: `Delta_3h` and `Delta_24h` also take the hourly delta into account, `MarkPrice` reads the sign relative to the trade direction, `BinancePriceBug` holds a pause after a burst. Re-check the found boundary against the meaning of the filter from [chapter 01](01-market-selection-and-filters.md).
 
 The entry and exit controls below apply to MoonTerminal.

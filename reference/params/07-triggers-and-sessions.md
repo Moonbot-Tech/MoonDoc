@@ -1,6 +1,6 @@
 # Master → Slave Triggers and Session Management (Triggers & Session)
 
-> **Related sections:** [Architecture of triggers and Master → Slave links](../../concepts/04-triggers-and-master-slave.md) · [Examples of scout and ladder links](../../examples/strategies/04-master-slave-scout-and-ladders.md) · [Parameter matrix by trade phase](../parameters-by-lifecycle.md) · [Alphabetical TSV index](index.tsv)
+> **Related sections:** [Architecture of triggers and Master → Slave links](../../concepts/04-triggers-and-master-slave.md) · [Examples of scout and ladder links](../../examples/strategies/04-master-slave-scout-and-ladders.md) · [Parameter matrix by trade phase](../parameters-by-lifecycle.md) · [TSV parameter index](index.tsv)
 
 This reference describes 31 parameters for coordinating strategies through signal keys (`Triggers Master / Slave`, numbers `1..202`; `201` and `202` are taken by Moon News) and for managing the order size and pauses by the accumulated financial result of a series of trades (`Session`). Both mechanisms are checked **before** the `IgnoreFilters` switch, so they work even with `IgnoreFilters = YES`.
 

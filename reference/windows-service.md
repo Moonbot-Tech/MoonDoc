@@ -15,8 +15,8 @@ Suppose you place a manual hook in MoonTerminal and quit the terminal. The core 
 Open MoonTerminal (v0.72.0 or later) on the Windows computer that will run the core. For a Windows VPS, open it in a desktop session on that VPS.
 
 1. Open **Settings → Cores → Connect a core…**. The wizard also opens on first use. Select **Core on this computer**. If prompted, tick **I accept the Moonbot user agreement**. If **Install** is disabled, scroll below the cards to check the agreement.
-2. Leave **Demo mode** checked for a first test. It uses the Moonbot demo account and the emulator. No exchange keys of yours are required. To set up your own account, clear **Demo mode**. If you are replacing a bot, check its open orders and positions before handing over. Installing a service does not switch off the old bot.
-3. Click **Install**. MoonTerminal downloads the full package and checks the signature of **CoreSetup.exe** from **Nova Moonbot Technologies**. Approve the Windows administrator prompt if it appears. A new service starts in its own folder. If setup resumes an existing service, check the port shown in the wizard.
+2. Leave **Demo mode** checked to try the service with the demo account and emulator. To use your exchange account, clear the checkbox. Check existing orders and positions first. Installing a service does not stop another bot. See [which package the wizard installs](linux-installation.md#which-package-the-wizard-installs).
+3. Click **Install**. MoonTerminal downloads the core package and checks the signature of **CoreSetup.exe** from **Nova Moonbot Technologies**. Through v0.75.1 that package is the published release. Approve the Windows administrator prompt if it appears. A new service starts in its own folder.
 4. For your own account, select the exchange under **Exchange and keys**, enter its API credentials and click **Connect the exchange**. If the exchange restricts the key by IP, allow the public address this computer uses to reach it. A fresh installation starts in the emulator. Check the mode again if you resumed an earlier setup. The wizard obtains the MoonProto connection key from the core. This key connects the terminal to the core and is separate from the exchange API credentials.
 5. Wait for exchange login **and** the terminal connection. Check the exchange, account, emulator or real trading mode, and which strategies are running. A Windows status of **Running** alone tells you only that the service started.
 
@@ -42,7 +42,11 @@ Get-Service -Name 'MoonBotCore-*' | Select-Object Name, Status, StartType
 
 Closing the last window can leave MoonTerminal in the system tray. **Quit** on the tray icon exits the terminal and leaves the core running.
 
-The local **Start**, **Stop…** and **Delete core…** controls require administrator approval. If you interrupted setup, try again from the same Windows account. The wizard can resume a running service that has no connection row if it answers that user and its emulator setting matches your selection.
+The local **Start**, **Stop…** and **Delete core…** controls require administrator approval. If you interrupted setup, try again from the same Windows account.
+
+**Already running a service on this computer?** In v0.75.1 the wizard can continue setup on an unlisted running service when its emulator setting matches **Demo mode**. Check the port it shows. If the settings differ, it installs a separate service on a free port.
+
+Later source builds ask before reusing a matching service. **Continue setup** keeps the existing service. **Add stable core** or **Add test core** installs another on a different port. The original service keeps running. If both use the same account, both can trade it.
 
 ## Before you stop the service
 

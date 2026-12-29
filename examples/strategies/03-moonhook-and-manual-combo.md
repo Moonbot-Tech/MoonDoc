@@ -3,7 +3,7 @@
 > **Official Moonbot documentation:** [MoonHook Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/moonhook-strategy-and-its-parameters?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples) | [Manual Strategy and Its Parameters](https://moonbot.pro/documentation/advanced-strategy-parameters/manual-strategy-and-its-parameters?utm_source=github&utm_medium=social&utm_campaign=organic&utm_content=moondoc_examples)  
 > **Related chapters:** [03. Spike hunting](../../concepts/03-spike-hunting-mechanics.md) | [06. Orders, take-profit, and stops](../../concepts/06-orders-exits-and-stops-cascade.md)
 
-> **Access.** Automatic `MoonHook` uses MoonBonus. For a manual entry, check [manual hook access](../../concepts/03-spike-hunting-mechanics.md#manual-hook-access) on the trading core. Neither hook needs the Autotrading module. The `CustomEMA` line in the standalone hook is a statistics collector: it writes values only with the Autotrading module or in the terminal's global Emulation mode.
+> **Access.** Automatic `MoonHook` uses MoonBonus. In the 7.77 A6 test build a manual hook does not. Check [manual hook access](../../concepts/03-spike-hunting-mechanics.md#manual-hook-access) on the trading core. Neither hook needs the Autotrading module. The `CustomEMA` line in the standalone hook is a statistics collector: it writes values only with the Autotrading module or in the terminal's global Emulation mode.
 
 ---
 

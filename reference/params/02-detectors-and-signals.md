@@ -1,9 +1,9 @@
 # Detect algorithm parameters by strategy type (Strategy Settings)
 
 > **Conceptual background:** [The detect pipeline and strategy families](../../concepts/02-detect-pipeline-and-signals.md) · [Spike hunting mechanics: MoonShot, MoonHook, MoonStrike](../../concepts/03-spike-hunting-mechanics.md)  
-> **Reference navigation:** [Overview by trade phase](../parameters-by-lifecycle.md) · [Alphabetical index (TSV)](index.tsv) · [Filters and CustomEMA](01-filters-and-coins.md) · [Telegram, UDP, and general settings](08-ui-system-and-migrations.md)
+> **Reference navigation:** [Overview by trade phase](../parameters-by-lifecycle.md) · [Parameter index (TSV)](index.tsv) · [Filters and CustomEMA](01-filters-and-coins.md) · [Telegram, UDP, and general settings](08-ui-system-and-migrations.md)
 
-This section covers 194 public detector parameters (the `Strategy Settings` tab), split into 9 thematic strategy groups. The parameters of the `Telegram`/`UDP`/`Manual` strategies are in the [general settings section](08-ui-system-and-migrations.md), and the `EMA` strategy formulas (`CustomEMA`) are in the [filters reference](01-filters-and-coins.md).
+This section covers 199 public detector parameters (the `Strategy Settings` tab), split into 9 thematic strategy groups. The parameters of the `Telegram`/`UDP`/`Manual` strategies are in the [general settings section](08-ui-system-and-migrations.md), and the `EMA` strategy formulas (`CustomEMA`) are in the [filters reference](01-filters-and-coins.md).
 
 ---
 
@@ -78,7 +78,7 @@ All terms are non-negative and only move the order deeper; only `MShotAddMarkDel
 | **`HookPartFilledDelay`** | `int · 0` | Delay before canceling a partially filled `Buy` order, in milliseconds (`0` — the remainder is canceled immediately). |
 | **`HookRepeatIfProfit`** | `double · 0` | Re-arm threshold with `HookRepeatAfterSell = YES`: the closed trade's profit must be strictly greater (`0` — any profitable trade; zero and losing trades do not produce a repeat). With an order grid, a single order is re-placed. |
 | **`HookRepeatAfterSell`** | `bool · NO` | Automatically place a repeated `MoonHook` order after the take-profit closes (subject to `HookRepeatIfProfit`). |
-| **`UseHookStrategy`** | `string · ''` | In the `Manual` strategy (`Strategy settings` tab): the name of the slave `MoonHook` that tracks the manual order inside the corridor, sets the take-profit from the click depth, and re-arms the hook. On save, the slave is switched to slave mode: `AutoBuy` is enabled, `OrderSize` is zeroed, and the start checkbox is cleared. Check [manual hook access](../../concepts/03-spike-hunting-mechanics.md#manual-hook-access) on the trading core. With `HookPriceDistance = 0` a permitted order stays manual. |
+| **`UseHookStrategy`** | `string · ''` | In the `Manual` strategy (`Strategy settings` tab): the name of the slave `MoonHook` that tracks the manual order inside the corridor, sets the take-profit from the click depth, and re-arms the hook. On save, the slave is switched to slave mode: `AutoBuy` is enabled, `OrderSize` is zeroed, and the start checkbox is cleared. In the 7.77 A6 test build the click, the repeat and recovery do not require MoonBonus. Automatic spike detection does. Check [manual hook access](../../concepts/03-spike-hunting-mechanics.md#manual-hook-access). With `HookPriceDistance = 0` a permitted order stays manual. |
 
 ---
 
@@ -136,6 +136,18 @@ The `Spread` strategy divides the `TimeInterval` window into `PriceIntervals` eq
 | **`MMOrderMin`** | `int · 100` | `Activity`: lower bound of the size of the MM orders being searched for, in USD (`>= 100$`, `<= MMOrderMax - 10`). |
 | **`MMOrderMax`** | `int · 1000` | `Activity`: upper bound of the size of the MM orders being searched for, in USD (`120 .. 200000$`). |
 | **`MMOrderStep`** | `int · 1` | `Activity`: width of the bin (grid step) by which trade sizes are grouped, in USD (`1 .. (MMOrderMax - MMOrderMin) div 10`). |
+
+### MiniSpread
+
+`MiniSpread` waits for a move and a return, then prices one entry and its target using the recent range. Available from test build 7.77 A3 with Moon Algo or global emulation. [Examples, order limits and exit handling](../../concepts/02-detect-pipeline-and-signals.md#minispread-one-move-and-a-return).
+
+| Parameter | Type · Default | Meaning, formula and key interactions |
+| :--- | :--- | :--- |
+| **`MiniTimeFrame`** | `int · 40` | Time for the move and the return, in milliseconds. Saved values are clamped to `20 .. 200` and rounded down to a multiple of 10. The window includes the current 10 ms interval and gaps inside it. Trades must fall in at least two intervals. |
+| **`MiniPriceDelta`** | `double · 0.6` | Minimum move each way, as a percentage of the lower price. Saved values below `0.01` become `0.01`. At `2`, both 105 → 100 → 102 and 100 → 105 → 98 qualify. `Short` chooses the order. A new signal needs both moves again. |
+| **`MiniMinVolume`** | `double · 3000` | Combined buy and sell turnover in USD over `MiniTimeFrame`. Trades at the same price can complete it after the return. `0` skips the check. |
+| **`MiniLevelTime`** | `int · 20` | How many recent milliseconds supply the high and low for `BuyPriceInSpread` and `SellPriceInSpread`. From 20 ms up to `MiniTimeFrame`, in steps of 10 ms. If every trade in this window was at one price, there is no signal. |
+| **`MiniTrendAdjust`** | `int · 0` | Shifts the entry and the target by this percentage of the gap between the short-window midpoint and the full-window midpoint. Range `−100 .. 100`. At `0`, or when the windows are equal, there is no shift. Full window centered on 100 and the short window on 102, at `50`: both prices move up by 1. |
 
 ---
 

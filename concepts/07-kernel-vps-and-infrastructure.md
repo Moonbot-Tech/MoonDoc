@@ -49,6 +49,14 @@ Click the preset name in the header to open **Window preset**. A new profile sta
 
 **Check the exit before your first manual order.** On a fresh profile’s first core, the untouched manual settings select S1 at 1% and enable a −2% stop. On a long filled at 100, that means a target of 101 and a stop threshold of 98. A stop can fill at a different price. Existing profiles keep their settings. If you trade through a manual strategy, check its own exit settings too.
 
+### Which market a key trades
+
+In [MoonTerminal v0.75.1](https://github.com/Moonbot-Tech/MoonTerminal/releases/tag/v0.75.1), check the core and coin under the pointer before pressing **New Long** or **New Short**.
+
+- In a chart’s order book, the key places a limit at the pointer price. In **Exchange books**, a price row uses its own column’s core and market. Outside a price row on that panel, no order is sent.
+- On a chart outside its book, the key sends an aggressive limit. For a long, take the higher of the ask and last trade and multiply by 1.003 on futures or 1.02 on spot. For a short, divide the lower of the bid and last trade by the same factor. Without the required quote the key sends nothing. The order can still fill only partially.
+- The chart must belong to the window’s group. Without an eligible chart, the window’s own market is used if it has one. On a multi-coin tab, follow the prompt **Point at a chart: this tab shows several coins.** A refused placement does not turn into a second attempt at another price.
+
 ### Load more chart history
 
 On a busy market the core can run out of room for older trades. In MoonTerminal v0.72.0, check **Load charts from the server** in the core’s Interface settings. With it enabled, the terminal requests additional history automatically. Until the core sends its settings the manual option stays hidden.
@@ -169,6 +177,18 @@ Each exchange has its own protection against order spam, and it counts limits pe
 
 The exchange restricts accounts that place many orders without fills (response `-4400`), and its response does not show whether the coin or the whole account is restricted. Moonbot has its own pre-protection **`Quantitative Rules`** (`Settings → Advanced`): the bot counts how many orders it has placed on each coin over the last minutes, and the more coins stand with orders at the same time, the lower the allowed ceiling per coin. On exceeding it, the coin goes into quarantine for 11 minutes: no new orders are placed on it, and an already standing `Buy` may be cancelled by the filter re-check (for `MoonShot` always, for the others with `CheckAfterBuy`). This is a terminal heuristic, not an exchange rule: it knows only its own bot's orders — on an account with several bots their orders are not added up — and gives no immunity from account restrictions. Before a listing, disable unneeded coins in advance, at least 11 minutes before. Binance Futures receives order re-placement in a single request only with the "Ignore the order replacing errors" checkbox enabled.
 
+<a id="portfolio-margin"></a>
+
+### Binance USD-M Portfolio Margin
+
+The **7.77 A6 test build** can trade an account already set up for Portfolio Margin. The core checks the mode for each key at login. Look for `Auth: Binance Portfolio Margin (USD-M)`. If the mode request fails, the bot uses its saved answer for the key. Confirm the mode in the transfer window before trading.
+
+Portfolio Margin shares collateral across USDT and USDC. Isolated margin and the Multi-Assets switch are unavailable. **Available** is the margin available to open positions. **Total** in [Assets](#assets-total) is the portfolio’s actual equity before collateral discounts. For example, the same portfolio can show 650 available and 1,000 total. Neither figure is a separate balance for each currency.
+
+Orders use the portfolio API even if the WebSocket order option is on. If the log says `Binance PM: cannot fetch openAlgoOrders`, a stop can still be on the exchange. Check the exchange before placing another.
+
+**BNB for fees** must reach the USD-M wallet. Auto-buy uses USDT in Cross Margin and then transfers the BNB. If the transfer fails, auto-buy pauses until restart. Check Cross Margin first so a restart does not buy the BNB again.
+
 ### Bybit, OKX, Gate, Bitget
 
 On **Bybit** an order re-placement — buy and sell — is done in a single request (`Amend`) instead of the "cancel + new placement" pair: half as many operations in the limit and no instant when the order is absent from the order book. On **OKX** the market stop is not supported — the stop always goes as a limit `Panic Sell`; on a "price out of the allowed range" rejection the bot takes the boundary from the exchange's response and places the order inside the corridor, pulling the price toward the last trade with each attempt. On **Gate** the exchange cuts the order limit for accounts with a large share of cancelled orders; on such a response the bot itself sets a global pause of ten minutes, and the strategy parameter `IgnoreGatePenalty = YES` allows a specific strategy not to observe it; on Gate Futures a limit order that has deviated too far from the mark price is rejected (`PRICE_TOO_DEVIATED`); the bot pulls the price into the corridor itself, but a deep `Panic Sell` there is more reliable as a market one with `UseMarketOrder = YES`. The market stop is supported on Binance, Bybit, Gate and Bitget; on OKX, HTX and Hyperliquid the stop goes as a limit cascade ([chapter 06](06-orders-exits-and-stops-cascade.md)).
@@ -189,13 +209,48 @@ If you see `buy order not replaced: Hyperliquid overload`, check the old order b
 
 **IP and venues.** The exchange limits the number of unique addresses whose events can be followed from one IP (ten, by the exchange's documentation); this limit includes bots, control bots and every address from `WatchAddress` of `Watcher` strategies. When the limit is exhausted, the exchange may reject a new subscription — the Problems window shows this as an entry about subscribers on one IP; look at which address and channel were rejected: if it is the subscription to your own account's events, the bot loses those events. Keep one Hyperliquid bot per server. Besides the main market, Moonbot trades on `HIP-3` standard venues and on `HIP-4` prediction markets; the venue is switched with the `HL: …` button in the top panel, the venue list comes from the exchange. The control bot and the working bot must be on the same venue.
 
+<a id="aster"></a>
+
+### Aster: wallet, agent and the builder fee
+
+Aster spot and futures are available from test build **7.77 A4**. In **API Key**, enter the main wallet address (`0x…`). In **API Secret**, enter the API wallet’s private key. The API wallet is the agent. **Never enter the main wallet’s private key.** Use a separate agent for each running bot, including separate spot and futures processes.
+
+The main wallet approves the builder fee separately for spot and futures. An agent cannot grant this approval. If you see `Aster: builder fee is not approved`, trading will not start. After a restart the bot cannot manage open trades until approval succeeds. Check existing orders and positions directly on the exchange.
+
+On spot, the buy fee is deducted in the purchased coin. The amount offered for sale can therefore be smaller than the amount bought. Spot shorts use coins you already hold. Aster futures supplies the `TradFi` tag for stocks, ETFs and commodities from its own market list.
+
+**Aster Futures in 7.77 A6.** With **Auto Leverage** on, two refusals have different consequences.
+
+| Entry rejected | What the bot does |
+| --- | --- |
+| `-2027` — position limit at the current leverage | Above 5×, the bot can lower leverage to the next step among 20×, 10×, 8× and 5× and retry the entry. |
+| `-5018` — open interest limit | The bot does not retry this order. It briefly pauses entries on the coin. With no active take-profit there, a background check can lower leverage by one step per rejection, down to 2×. |
+
+Lower leverage requires more collateral for the same position size. The next signal still has to pass filters and a balance check. See [exchange messages](../reference/exchange-errors-and-logs.md) and [AsterS and AsterF in formulas](05-ema-geometry-and-formulas.md#arb-exchange).
+
 ---
 
 ### Switching markets in MoonTerminal
 
 Select the currency beside the connected core’s name when it offers a choice. Before leaving USDT for USDC on Binance USD-M, the core checks the USDT markets for open orders, conditional orders and positions. Active orders managed by the bot also block the change. Each currency loads its own strategy set.
 
+<a id="assets-total"></a>
+
+**What the Assets total counts.** In v0.75.1, the Assets footer counts each reported Binance USD-M wallet once per account. On a Single-Asset account, two cores reporting the same 100 USDT and one reporting 40 USDC contribute a total of 140, not 240. In Multi-Assets or [Portfolio Margin](#portfolio-margin), USDT and USDC cores can report the same shared USD balance. That balance counts once. Individual core rows still show the trading balance for that core.
+
+An older core that does not report the wallet scope can make two separate balances look like one. Check the account on the exchange if a currency appears missing.
+
+<a id="assets-sell-starts-core"></a>
+
+**Selling from Assets can restart a stopped core.** A spot sale or a limit close on a futures position can start trading on the entire core before it attempts the sale. Checked strategies on other coins may place orders even if the sale fails. Starting clears a latched panic or automatic pause. It does not cancel a protective stop on an open position.
+
+In **v0.75.1**, the sale can go ahead without a warning about restarting. Later source builds add a confirmation when the terminal cannot verify that trading is running. Check the core and enabled strategies before confirming.
+
 On Hyperliquid futures, selecting a deployer changes the market for every terminal connected to the core. Orders or a position on the current deployer block the switch. Deployers with the same settlement currency share a report history. After reconnecting, check the market and currency beside the core’s name.
+
+<a id="cancel-all-buys"></a>
+
+**Cancel All Buys in Full summary.** In **v0.75.1** this hotkey can act on the last core selected for manual trading. Select the intended core explicitly first. In later source builds, Full summary refuses the command until you select a core. **Cancel buys in all bots** is a separate command that reaches connected cores. Neither command closes a filled position.
 
 ## 5. Summary cheat sheet
 
@@ -206,4 +261,6 @@ On Hyperliquid futures, selecting a deployer changes the market for every termin
 | **Linux** | Windowed terminal — the Wine container (pinned version, do not update); server trading — the [native kernel](../reference/linux-installation.md) with a Moonbot or MoonTerminal client |
 | **Control bot** | A separate server at another hoster. Classic 7.77 A3 checks PRO for position monitoring on the control bot. The `O` / `P` / `IP` monitoring options are configured separately; `SafeGuard` sells any position without a closing order near the market; the position mode matches the working bots; "Ignore the order replacing errors" on all; emulation off |
 | **Binance Futures** | `Quantitative Rules` is a terminal heuristic, not immunity; narrow the coin list in advance before a listing |
+| **Binance Portfolio Margin** (7.77 A6 test) | One margin pool for USDT and USDC. Use available margin for entries and actual equity for the account total. [Details](#portfolio-margin) |
 | **Hyperliquid** | `secp256k1.dll` in the folder; one API Wallet per process, own key names; watch the request quota — the bot will stop the strategies itself; one bot per IP |
+| **Aster** (test builds from 7.77 A4) | Main wallet in **API Key**, agent private key in **API Secret**; one agent per process; sign the builder fee or the bot will not trade. On A6, `−5018` can lower leverage one step at a time down to 2× when Auto Leverage is on and the coin has no take |

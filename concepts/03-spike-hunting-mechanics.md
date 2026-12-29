@@ -159,7 +159,7 @@ An unfilled MoonHook whose buy was removed because the filters failed, or becaus
 
 ## 4. Manual hooks (“Manual MoonHook”): the trader's eye plus tracking
 
-**Check the installed build.** Classic 7.77 A3 applies the same PRO and MoonBonus check to manual and automatic hooks. If the log says `MoonHook, including manual hooks, requires PRO and MoonBonus (RefMod)`, the core rejected the buy before placing an order. Check the [connected core's choices](02-detect-pipeline-and-signals.md#10-strategy-access-and-the-autotrading-module) before using a saved setup on another account.
+**Check access on the trading core.** From the 7.77 A4 test build, PRO is enough for a hook started by a click, its repeat after a profitable exit and recovery of that hook. Automatic detection also requires MoonBonus. If the log says `Automatic MoonHook requires MoonBonus.`, check how the hook was started. Earlier builds can require MoonBonus for the click as well.
 
 You see a coin with live spikes on the chart and understand at what depth to catch, but moving a limit order after a running price by hand is impossible. A manual hook is a link of the `Manual` strategy and `MoonHook`: you click into the order book, the order is handed over to the hook's control, it tracks it in the corridor, after the fill places a take-profit from the click depth and, if allowed, re-arms the hook at the same distance. How it is assembled:
 

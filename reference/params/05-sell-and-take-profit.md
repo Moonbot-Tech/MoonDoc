@@ -1,7 +1,7 @@
 # Sell Parameters and Take-Profit Management Algorithms (Sell Order)
 
 > **Concept overview:** [Position management, exit algorithms and the stop-loss cascade](../../concepts/06-orders-exits-and-stops-cascade.md) · [CustomEMA and SellByCustomEMA formulas](../../concepts/05-ema-geometry-and-formulas.md)  
-> **Reference navigation:** [Overview by trade phase](../parameters-by-lifecycle.md) · [Alphabetical index (TSV)](index.tsv) · [Stop losses and trailing](06-stops-and-trailing.md)
+> **Reference navigation:** [Overview by trade phase](../parameters-by-lifecycle.md) · [Parameter index (TSV)](index.tsv) · [Stop losses and trailing](06-stops-and-trailing.md)
 
 This section covers the 46 parameters of the `Sell` tab: the initial placement of the limit take-profit after the buy fills, the forced exit by filters and by the logical formula `SellByCustomEMA`, and the four algorithms for dynamic management of the `Sell` order (`PriceDown`, `SellLevel`, `SellShot`, `SellSpread`).
 
@@ -14,7 +14,7 @@ This group controls the calculation of the starting sell price (`SellPrice`, adj
 | Parameter | Type · Default | Meaning, formula and key interactions |
 | :--- | :--- | :--- |
 | **`AutoSell`** | `bool · YES` | Place the `Sell` order automatically after the buy. On futures forced on (`YES`); disabling it (`NO` — leave the coins on the balance) is available only on spot (the tooltip mentions `ExpertMode`, but the current code has no such check). |
-| **`SellPrice`** | `double · 0.5` | Take-profit target price in `%` from the actual buy price (adjusted by this strategy's `SellModifier`, `Delta Modifiers` tab; in `MoonShot`/`MoonHook`/`MoonStrike`/`Spread` it may be overridden by their own sell levels). |
+| **`SellPrice`** | `double · 0.5` | Take-profit target price in `%` from the actual buy price (adjusted by this strategy's `SellModifier`, `Delta Modifiers` tab; in `MoonShot`/`MoonHook`/`MoonStrike`/`Spread` it may be overridden by their own sell levels). `MiniSpread` ignores it and uses the absolute price from its window. |
 | **`SellPriceAbsolute`** | `bool · NO` | Only for `NewListing` with `SellFromAsset = YES`: `SellPrice` is the absolute sell price of an asset already held (for example, `0.01`), not a percentage. Has no effect on a regular `NewListing` entry. |
 | **`SellDelay`** | `int · 0` | Pause before placing the `Sell` order after the buy (`0..3000` ms). Needed so as not to show the take-profit volume in the first moments of the impulse. |
 | **`SplitPiece`** | `int · 0` | Share of the order volume (`0..50%`) split off into a separate order by the `Split Piece` context menu command, the `SellPiece` panel or the Telegram command `SellPiece`. |

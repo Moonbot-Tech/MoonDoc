@@ -11,7 +11,7 @@ Candle analysis sees a move when the candle has closed — for scalping that is 
 
 A detect firing is a **signal**, and it has two independent halves:
 
-- **Show the coin to the trader:** a sound and a button with the ticker on the main screen (`SoundAlert`), a chart in a separate window (`AddToChart = 1..N` when Charts is enabled), a message to your own Telegram channel (`ReportToTelegram`). This is the “detect as an assistant” mode — the site recommends starting any strategy with it.
+- **Show the coin to the trader:** a sound and a button with the ticker on the main screen (`SoundAlert`), a chart in a separate window (`AddToChart = 1..N`), a message to your own Telegram channel (`ReportToTelegram`). This is the “detect as an assistant” mode — the site recommends starting any strategy with it. From the 7.77 A4 test build, those chart windows do not require MoonBonus. Filling gaps in tick history still requires [Moon Data](#10-strategy-access-and-the-autotrading-module).
 - **Run the automation:** light the `TriggerKey` trigger key on the coin for other strategies ([chapter 04](04-triggers-and-master-slave.md)) and, if `AutoBuy = YES`, place an order by the rules of the `Buy` / `Sell` tabs.
 
 The key is lit **regardless of `AutoBuy`** — the standard master strategy of a link is exactly a detect with `AutoBuy = NO` and a key. `AutoBuy` decides one thing: whether to place an order. Two exceptions to this scheme: `MoonShot` gives no signal at all (its “detect” is the fill of a limit order standing in advance, [chapter 03](03-spike-hunting-mechanics.md)), and `MoonStrike` without `AutoBuy = YES` is completely silent.
@@ -45,6 +45,7 @@ The full parameter tables of each type are in the [reference](../reference/param
 | Feed acceleration in either direction | `Delta` | section 4 |
 | Hidden position building by volume | `Volumes`, `VolumesLite`, `Waves` | section 4 |
 | Price oscillations in a widened spread | `Spread` | section 5 |
+| A move and a return within a fraction of a second | `MiniSpread` (7.77 A3 test build) | section 5 |
 | A market maker's algorithm with identical orders | `Activity` | section 5 |
 | Buy-side liquidity below the price | `WallsDetection` | section 5 |
 | A cascade of forced liquidations | `Liquidations` | section 6 |
@@ -110,6 +111,34 @@ The detect conditions in the trader's terms:
 - `Spread_BV_SV_Min / Max` — the ratio of market buys to sells over the last `Spread_BV_SV_Time` milliseconds (for a short — sells to buys).
 
 Orders are placed inside the corridor found: the boundaries are taken from the last `IntervalsForBuySpread` pieces, the entry is at `BuyPriceInSpread` percent of the width from the lower boundary (for a short — from the upper), with `buyPrice` applied on top; the take-profit is the farther, in the trade's direction, of `SellPrice` and the `SellPriceInSpread` level. `BuyOrderReduce` limits the entry size to the feed's average turnover over the specified milliseconds, and an estimate below `MinReducedSize` cancels the detect altogether. `SpreadRepeatIfProfit` allows a repeat entry in the first seconds after the sell is placed, if the price has traveled the set percent (no more than five repeats; requires the module). For `Spread` the `MaxLatency` latency filters are especially important ([chapter 01](01-market-selection-and-filters.md)): a detect on late trades places an order at a price that has already left.
+
+### `MiniSpread`: one move and a return
+
+Use `Spread` for a corridor where trades keep reaching both sides. Use `MiniSpread` when you want to enter after one quick move and a return. It first appeared in the **7.77 A3 test build**. It needs the Autotrading module (Moon Algo) or the global emulator.
+
+**What triggers it?** The price must move at least `MiniPriceDelta` each way inside `MiniTimeFrame`. Each move is measured against its lower price. With a 2% threshold, 105 → 100 → 102 and 100 → 105 → 98 both qualify. A return from 105 to 104 falls short. The order direction comes from `Short`, whichever move came first.
+
+The bot groups trades into 10 ms intervals by exchange time. The default 40 ms window includes the current interval and any empty intervals. Trades must span at least two intervals. `MiniMinVolume` checks total turnover in USD over the full window. More trades at the same price can complete that check after the return.
+
+If the window starts with an empty interval, the last price before the gap can start the first move. The return must then finish less than one threshold away from that price. At 2%, with 100 before the gap and trades at 105 and 100.3 inside the window, the price has returned far enough. At 102 it has not. The pre-gap trade contributes neither volume nor an order level.
+
+**Where do the orders go?** Take the low and high over `MiniLevelTime` (20 ms by default). One price throughout this shorter window gives no signal. For a long, measure `BuyPriceInSpread` and `SellPriceInSpread` up from the low. For a short, measure down from the high.
+
+With a low of 100 and a high of 102, settings of 10 and 50 put a long entry at 100.20 and the target at 101. The target comes from the range, even if the fill price changes. `SellPrice` does not set it. A limit that crosses the book can fill immediately. By the time your order arrives, the move may already be over.
+
+`MiniTrendAdjust` shifts both levels by a percentage of the difference between the short and full window midpoints. With midpoints of 102 and 100 respectively, a setting of 50 moves both prices up by 1.
+
+**What allows another entry?** Each strategy remembers its own return before testing filters and order limits. If a filter blocks the entry, that signal expires. A fresh signal requires both moves again. The previous return price can start the next move. Volume and order levels still use their full windows.
+
+In the **7.77 A6 test build**:
+
+- With `AutoBuy = NO`, the strategy can report the signal and set a trigger key without placing an order.
+- With automatic entry, `OneOrderPerMarket = YES` checks whether this bot has a real order on the coin at the signal. If the previous target has filled but confirmation is still on its way, this return is skipped. With the switch off, another signal can enter on the same coin, subject to the [order limits](../reference/params/03-buy-and-modifiers.md#2-cancel-timers-active-order-limits-and-entry-protection).
+- All MiniSpread strategies share the `MaxActiveOrders` count. A slot is taken before submission. It stays occupied through the original exit. A merged, split or restored exit still occupies the coin but leaves that count.
+- On normal shutdown or a new login, the trading bot requests cancellation of an unfilled entry even with `AutoCancelBuy = 0`. A fill during cancellation still needs an exit. Closing a connected terminal leaves the core running.
+- `FastStopLoss` defaults to on. A fresh book can trigger the stop on the first check after the target is placed. The last trade price alone takes two consecutive checks, which can see the same trade. `StopLossDelay` still applies. Triggering a stop does not guarantee a fill at that price.
+
+See [parameter ranges](../reference/params/02-detectors-and-signals.md#minispread) and the [MoonBacktest example](../reference/moonbacktest.md#minispread). Candle highs and lows alone cannot show the return.
 
 ### `Activity`: the signature of a market maker's algorithm
 
@@ -186,15 +215,15 @@ The news stream also lights the system keys: `201` on the coins from the news it
 - **`Watcher`** works only on Hyperliquid.
 - **`Liquidations`** needs a futures market with a supported liquidation feed.
 - **`NewListing`** depends on consent to share trade results. Classic 7.77 A3 asks you to keep this enabled in **Settings → Login** on all your bots for at least a week. The startup log shows any remaining wait.
-- **Automatic `MoonHook`** uses MoonBonus on the exchange account. A [manual hook](03-spike-hunting-mechanics.md#manual-hook-access) starts with your own click. Check the installed build before relying on either mode.
+- **Automatic `MoonHook`** requires PRO and MoonBonus. From the 7.77 A4 test build, a [manual hook](03-spike-hunting-mechanics.md#manual-hook-access) started by clicking the chart requires PRO only. The distinction also applies to repeats and recovery.
 
 **Can it run?** Selection, activation and order placement are separate checks. For example, Classic 7.77 A3 can list `Watcher` on Hyperliquid but still requires PRO or MoonBonus to run it. Check the running strategies on the core and the log for any refusal.
 
-**The Autotrading module** (or the terminal's global emulation mode — `EmulatorMode = YES` on an individual strategy does not count) enables what links strategies to each other and to formulas:
+**The Autotrading module** is called **Moon Algo** in Moon Credits in the 7.77 A6 test build. The global emulator also enables the strategy functions below. Setting `EmulatorMode = YES` on one strategy does not unlock them. **Moon Data** covers cross-exchange prices, missing tick history and Moon Streamer. To use live `Arb()` formulas, check both data access and Moon Algo.
 
 | With the module | Without the module |
 | :--- | :--- |
-| The `EMA`, `Spread`, `Activity` detects | do not fire. Automatic `MoonHook` has its own access check. |
+| The `EMA`, `Spread`, `MiniSpread`, `Activity` detects | do not fire. Automatic `MoonHook` has its own access check. |
 | Triggers: lighting `TriggerKey`, checking `TriggerByKey`, `TriggerKeysBL`, `SellByTriggerBL`, the system keys `201` / `202` | the conditions are **silently skipped**: the slave enters without the master, the Bitcoin shield blocks nothing |
 | Strategy sessions: `SessionPenaltyTime`, `SessionIncreaseOrder` / `SessionReduceOrder` | the limits are not applied |
 | `CustomEMA` formulas on entry and `SellByCustomEMA` on exit | are not checked |

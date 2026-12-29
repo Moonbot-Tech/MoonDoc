@@ -1,6 +1,6 @@
 # Order Grids, Averaging and Joining Take-Profit Orders (MultiOrders & Join)
 
-> **Related sections:** [Order placement, exits and the stop-loss cascade](../../concepts/06-orders-exits-and-stops-cascade.md) · [Buy parameters and volatility modifiers](03-buy-and-modifiers.md) · [Parameter matrix by trade phase](../parameters-by-lifecycle.md) · [Alphabetical TSV index](index.tsv)
+> **Related sections:** [Order placement, exits and the stop-loss cascade](../../concepts/06-orders-exits-and-stops-cascade.md) · [Buy parameters and volatility modifiers](03-buy-and-modifiers.md) · [Parameter matrix by trade phase](../parameters-by-lifecycle.md) · [TSV parameter index](index.tsv)
 
 This reference describes 10 parameters for building order grids (`Multiple Orders`) and automatically joining take-profit orders and exit management (`JoinSellKey`).
 
